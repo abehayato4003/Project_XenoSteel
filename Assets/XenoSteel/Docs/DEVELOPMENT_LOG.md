@@ -125,3 +125,62 @@ Unityの別プロジェクトにコピーしてバッチPlay Modeで実行。コ
 ### 次の開発候補
 
 制作者による実画面での確認、アスターの武器・斬撃・被弾・効果音の実素材調整、初任務の通しプレイ。今回の作業はタスク02まで。
+
+## Ver.3　日本語UI対応とターン開始時のカメラ中央寄せ（開発タスク03）
+
+- **実装日**　2026-12-22
+- **開発目的**　Battle_001の英数字とレイアウトを維持しながら日本語を表示し、味方の行動開始時に操作機を見つけやすくする。
+- **開始時点**　Ver.2は制作者がUnity上で移動、スキル使用、ターン終了を確認済み。日本語のOTFとTMP Font Assetは制作者が追加し、TMP SettingsのFallback Font Assetsに登録済みだった。
+
+### 実装内容・仕様上の変更点
+
+- 主書体はLiberationSans SDF。日本語はNoto Sans CJK JP RegularのDynamic SDF（2048角、Multi Atlas有効）を参照。OTF、SDF、Fallback参照、フォントの著作権表示とOFL 1.1を同梱した。機体名、パイロット名、HP・EN、配色、配置は維持。
+- 手動Radarを「レーダー」、End Turnを「行動終了」、NoneのOKを「実行」に変更。スキルは下表のskillNameだけを変更。ファイル名、m_Name、GUID、アイコン、消費EN、効果、演出は維持した。
+
+| Data/Units/Skills 内のアセット | 変更前 | 表示名 |
+| --- | --- | --- |
+| Aster_BeamSaber.asset | BeamSaber | ビームサーベル |
+| Radar_Test.asset | Radar | レーダー |
+| CellAttack.asset | CellSkill | 範囲攻撃 |
+| Skill_TestMelee.asset | TestMelee | 近接攻撃 |
+| Skill_TestRange.asset | BeanShot | 射撃 |
+
+- XenoSteelTurnResolverのResolveStartとResolveTurnはいずれも操作機1体のTurnContextを返す。Main CameraのSRPGCameraControllerがOnEnableでUnityGridController.TurnStartedを購読し、初回のStartより先に準備する。プレイヤーと機体のPlayerNumberがともに0で、有効な生存機だけを対象にする。
+- 注視点は開始時の機体座標にFocus Heightを加えた1点。カメラの前方向を逆にたどり、現在のカメラ高度と交わる位置へSmoothDampで移動する。角度・高さ・視野角を変えず、機体移動には追従しない。開始時の高さ4.69は手動の下限5より低いため、中央寄せのための高さ補正は行わない。
+- マップ端では手動のXZ制限外にも中央寄せできる。手動操作は既存範囲を維持し、既に範囲外の軸は内側にだけ戻せる。次ターンでは直前の速度と目標を破棄し、敵には寄せない。手動ドラッグ・ズーム、撃破、スキル実行で中央寄せを中断。UI上からのドラッグとホイールを盤面に渡さず、全体図表示中は盤面カメラを停止する。
+- ターン順、AI、ダメージ・視界判定、TBSF、通信・警戒は変更していない。多言語切替や会話イベント制御は対象外。
+
+### 変更した主要ファイル
+
+- [Battle_001.unity](../Scenes/Battle/Battle_001.unity)、[CameraController.cs](../Scripts/Core/CameraController.cs)、[BattleSkillRow.prefab](../Prefabs/UI/BattleSkillRow.prefab)、[Skillsの5件](../Data/Units/Skills/)
+- [TMP Settings.asset](../../TextMesh%20Pro/Resources/TMP%20Settings.asset)、[Art/UI/Fonts](../Art/UI/Fonts/)のフォント、SDF、OFL.txtと関連する.meta
+- [CURRENT_STATE.md](CURRENT_STATE.md)、[ROADMAPv2.md](ROADMAPv2.md)、本記録
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、URP、Battle_001の一時コピーでバッチPlay Modeを実行。コミット予定版と作業開始前の差分を含むローカル版で**各101項目成功、失敗0件**。検証用に時間刻みを1/60秒に固定した。
+
+| 条件 | 確認結果 |
+| --- | --- |
+| 日本語表示 | TMPの文字情報から表示字形と使用フォントを検査。操作ボタン、全5スキル名、会話の話者と2行の本文はNoto、ASTER・HP・EN・数値はLiberationSansを使用。検査文字列に欠字なし。 |
+| 表示領域 | 1920×1080と1280×720のRenderTextureに盤面とUIを描画。別途会話欄とNone確認を同時表示。「長距離広域高精度索敵レーダー」は自動縮小で全文が収まり、「実行」やENと重ならなかった。2回繰り返した文字列は枠内で省略。 |
+| 初回・遠方・マップ端 | 初回の機体座標(2.5, 0, 2.5)、味方2機目を一時配置した(20.5, 0, 17.5)、端の試験座標(-0.5, 0, -2.5)で注視点のViewport座標は(0.500000, 0.500000)。遠方への移動は初フレーム約0.095単位。端でのカメラXZは約(-1.8382, -3.8382)。高さ4.69、回転、視野角60度を維持。 |
+| 切替・入力 | 敵2機の行動中に自動移動なし。連続切替、中央寄せ無効、対象なし、HP0、全体図での一時停止と復帰、手動制限、ドラッグによる中断を確認。ズーム後の高さ約6.009を維持し、Focus Heightを0.3に変えた場合も中央に収まった。 |
+| 戦闘の回帰 | ユニットとセルのクリックで(2, 2)から(0, 1)へ移動し、カメラが追従しないことを確認。Unit・Cell・None、選択解除・発動確認、演出中の入力制限、HP・EN、手動レーダー、索敵図の開閉・精度とLastKnown、行動終了が動作。ビームサーベルでEN450→410、敵HP600→500。 |
+
+バッチのOverlayは640×480。解像度別の確認時だけ検証用カメラにCanvasを接続した。入力は必要に応じて仮想キーボードとマウスを補い、UIのレイキャストとクリックイベント、盤面イベントを使用。端や連続切替はターン通知の受信処理、手動移動は入力差分を受け取る計算処理を直接呼んだ。試験用の機体位置、HP・EN、装備、索敵情報、会話文、長い技名は本編に保存していない。新規仮画像は使用していない。結果ハンドラーを試験中のみ無効にし、勝敗後の進行保存・シーン遷移は除外した。
+
+### 既知の問題・未確認
+
+- 実マウスのドラッグ・ホイールと全体図の同時操作、全機体・全地形での遮蔽、ビルド版、他シーン、未使用の日本語全文字は未確認。極端に長い名称は既存の省略表示になる。注視点がカメラ以上の高さ、または視線が水平・上向きの場合は中央寄せを行わない。
+- 作業前のローカル変更のうちPlayerTest_Dataのレーダー性能、Battle_001のユニット参照とゲージアンカー、TMP SettingsのActive Font Featuresはコミット対象から除外し、手元に残した。
+
+### 制作者が行う手動作業
+
+1. UnityでBattle_001を開き直す。Main CameraのSRPGCameraControllerでGrid ControllerがGridController、Full Map PanelがTacticalMapCanvas/TacticalMap/FullMapPanelを参照していることを確認。Center On Turnで有効化、Center Speedで最大速度（初期30）、Focus Heightで注視点の高さ（初期1.2）を調整する。Smooth Time（0.15）は手動移動にも影響する。
+2. Gameビューで味方の行動を終了し、次の味方に移る速さ、敵ターン、ズーム後や端での見え方を確認。移動中にドラッグして手動へ戻せること、全体図を操作しても盤面カメラが動かないことを試す。
+3. フォントの追加配線は不要。欠字があればProject SettingsのTextMesh Pro設定のFallback Font Assetsと、NotoSansCJKjp-Regular SDFのSource Font Fileを確認。BattleDialogueのSpeaker・BodyはPrefabモードで仮入力し、初期非表示と空欄に戻す。Blender作業は不要。
+
+### 次の開発候補
+
+制作者の実入力確認を踏まえたカメラ速度と注視点の調整、アスターの実素材調整、初任務の通しプレイ。今回はタスク03まで。

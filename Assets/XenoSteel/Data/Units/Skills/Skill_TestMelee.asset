@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54a4924995947ce4a9ce5f9ecc0815af, type: 3}
   m_Name: Skill_TestMelee
   m_EditorClassIdentifier: 
-  skillName: TestMelee
+  skillName: 近接攻撃
   icon: {fileID: 393647814, guid: e4aff03f245322e4cad8edf249dc45b8, type: 3}
   range: 3
   energyCost: 50

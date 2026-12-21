@@ -131,6 +131,18 @@ Unity 6000.0.41f1でBattle_001の一時コピーをバッチPlay Mode実行。�
 
 Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面のイベント、機体切替、各対象種別、ゲージ、手動Radar、索敵図、敵ターンと演出中の制限を確認。1920×1080と1280×720は検証用カメラとRenderTextureで描画し、外枠と行の位置を測定。実マウスでの操作、全体図のドラッグ・ズーム、日本語フォント、他シーンへの展開は未確認。会話進行、警戒、傍受・妨害は未実装。[開発記録](DEVELOPMENT_LOG.md)に試験条件とInspectorでの調整手順を記載。
 
+## Ver.3　日本語UI対応とターン開始時のカメラ中央寄せ（開発タスク03、2026-12-22）
+
+### 実装済み
+
+- [Battle_001](../Scenes/Battle/Battle_001.unity)ではLiberationSans SDFを主書体に維持。TMP SettingsのFallback Font Assetsに制作者が登録したNotoSansCJKjp-Regular SDFを使用する。ボタンは「レーダー」「行動終了」、Noneスキル確定は「実行」。スキル5件の表示名を日本語化し、ASTER・Arkram・HP・EN、データの識別子、配色、レイアウトを維持した。
+- Main Cameraの[SRPGCameraController](../Scripts/Core/CameraController.cs)がUnityGridController.TurnStartedを購読。初回を含む味方の行動開始時に、機体原点から1.2上の点を中央に置く。回転・視野角・現在の高さを保ち、SmoothDampで移動する。敵ターンでは自動移動を止め、移動中の機体を追わない。
+- InspectorのCenter On Turn、Center Speed（上限30）、Focus Heightで調整できる。マップ端の中央寄せには手動のXZ制限を適用せず、範囲外からの手動操作ではさらに外側への移動だけを制限。盤面ドラッグ・ズームで中央寄せを中断する。全体図の表示中は盤面カメラを一時停止し、スキル実行中は移動を停止する。
+
+### 検証と残作業
+
+制作者がVer.2で移動、スキル使用、ターン終了を実画面で確認済み。Ver.3はUnityのバッチPlay Modeで101項目成功。日本語の字形、会話2行、長いスキル名、英数字の書体、初回・遠方・マップ端・ズーム後の中央寄せ、敵ターン、移動とスキル等を確認。Ver.3の実マウス操作、ビルド版、他シーンは未確認。多言語切替と会話制御は未実装。試験条件と調整手順は[開発記録](DEVELOPMENT_LOG.md)を参照。
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。

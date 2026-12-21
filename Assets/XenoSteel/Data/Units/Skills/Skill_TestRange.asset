@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54a4924995947ce4a9ce5f9ecc0815af, type: 3}
   m_Name: Skill_TestRange
   m_EditorClassIdentifier: 
-  skillName: BeanShot
+  skillName: 射撃
   icon: {fileID: 849359091, guid: b23efbd12ad13284bb8d41c354d2faa1, type: 3}
   range: 5
   energyCost: 60
