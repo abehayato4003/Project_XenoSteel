@@ -93,7 +93,9 @@ GameDesignとROADMAPの記述から、パイロット能力、警戒/情報戦Ef
 `XenoSteel/Docs/ROADMAP.md`、`GameDesign.md`、`FolderComposition.md`、XenoSteel配下のC#、ScriptableObject、Scene/Prefab構成を参照した。`TBSFramework`は依存先の把握に限って扱い、導入サンプル類をゲーム実装として数えていない。
 
 
-## 開発タスク01　戦闘演出基盤（2026-12-21）
+## Ver.1　戦闘演出基盤（開発タスク01、2026-12-21）
+
+実装コミット、主要ファイル、検証条件と残作業は[開発記録](DEVELOPMENT_LOG.md)を参照する。
 
 ### 実装済み
 
