@@ -12,6 +12,7 @@ namespace XenoSteel.Units
     public class XenoUnitStatusUI : MonoBehaviour
     {
         [SerializeField] private GameObject _panel;
+        [SerializeField] private bool _hideOnEnemyTurn;
 
         [Header("表示")]
         [SerializeField] private TMP_Text _unitNameText;
@@ -28,22 +29,21 @@ namespace XenoSteel.Units
         [SerializeField] private Image _unitIcon;
 
         private Unit _currentUnit;
-
+        private XenoSteelUnitStats _stats;
 
         private void Update()
         {
-            if (_currentUnit != null)
-            {
-                ShowUnit(_currentUnit);
-            }
+            if (_currentUnit != null && (_hpBar.value != _currentUnit.Health || _enBar.value != _stats.EN))
+                UpdateResources();
         }
 
         public void SetCurrentUnit(IUnit unit)
         {
-            if (unit is Unit unityUnit)
-            {
-                ShowUnit(unityUnit);
-            }
+            // Battle_001では表示部を子に分け、敵ターン中も親を検索可能にする。
+            if (unit == null || (unit.PlayerNumber != 0 && _hideOnEnemyTurn))
+                Hide();
+            else
+                ShowUnit(unit as Unit);
         }
 
         public void ShowUnit(Unit unit)
@@ -68,7 +68,7 @@ namespace XenoSteel.Units
             _currentUnit = unit;
 
             XenoUnitData data = initiative.UnitData;
-            XenoSteelUnitStats stats = initiative.Stats;
+            _stats = initiative.Stats;
 
             _panel.SetActive(true);
 
@@ -77,25 +77,28 @@ namespace XenoSteel.Units
             _pilotNameText.text =
                 data.pilot != null
                     ? data.pilot.pilotName
-                    : "なし";
+                    : "-";
 
+            UpdateResources();
+            if (_attackText != null)
+                _attackText.text = $"ATK {_stats.Attack}";
+            if (_defenseText != null)
+                _defenseText.text = $"DEF {_stats.Armor}";
+        }
+
+        private void UpdateResources()
+        {
             _hpText.text =
-                $"HP {unit.Health} / {stats.HP}";
+                $"HP  {_currentUnit.Health} / {_stats.HP}";
 
             _enText.text =
-                $"EN {stats.EN} / {stats.MaxEN}";
+                $"EN  {_stats.EN} / {_stats.MaxEN}";
 
-            _hpBar.maxValue = stats.HP;
-            _hpBar.value = unit.Health;
+            _hpBar.maxValue = _stats.HP;
+            _hpBar.value = _currentUnit.Health;
 
-            _enBar.maxValue = stats.MaxEN;
-            _enBar.value = stats.EN;
-
-            _attackText.text =
-                $"ATK {stats.Attack}";
-
-            _defenseText.text =
-                $"DEF {stats.Armor}";
+            _enBar.maxValue = _stats.MaxEN;
+            _enBar.value = _stats.EN;
         }
 
         public void Hide()

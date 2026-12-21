@@ -18,6 +18,8 @@ namespace XenoSteel.Combat.UI
 
         [Header("位置")]
         [SerializeField] private Vector3 _screenOffset = new Vector3(100f, 50f, 0f);
+        [SerializeField] private RectTransform _upperLimit;
+        [SerializeField] private RectTransform _lowerLimit;
 
         [SerializeField] private CanvasGroup _canvasGroup;
 
@@ -117,8 +119,21 @@ namespace XenoSteel.Combat.UI
                 return;
             }
 
-            _panel.transform.position =
-                screenPosition + _screenOffset;
+            var rect = (RectTransform)_panel.transform;
+            var position = screenPosition + _screenOffset;
+            if (_upperLimit != null && _lowerLimit != null)
+            {
+                // Overlay上で索敵図の下端と操作ボタンの上端の間に収める。
+                float top = _upperLimit.TransformPoint(_upperLimit.rect.min).y;
+                float bottom = _lowerLimit.TransformPoint(_lowerLimit.rect.max).y;
+                var size = Vector2.Scale(rect.rect.size, rect.lossyScale);
+                position.x = Mathf.Clamp(position.x, size.x * rect.pivot.x,
+                    Screen.width - size.x * (1f - rect.pivot.x));
+                position.y = Mathf.Clamp(position.y, bottom + size.y * rect.pivot.y,
+                    top - size.y * (1f - rect.pivot.y));
+                position.z = rect.position.z;
+            }
+            rect.position = position;
 
             _canvasGroup.alpha = 1f;
             _canvasGroup.interactable = false;

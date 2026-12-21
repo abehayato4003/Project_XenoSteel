@@ -69,3 +69,59 @@ Ver.1実装時にBattle_001の一時コピーをUnityのヘッドレス環境で
 ### 次の開発候補
 
 アスターの実素材を使った演出調整、敵機での共通スキルの再利用確認、初任務の通しプレイと難易度・テンポの調整。通信傍受・通信妨害は保留。次のタスクは制作者の指示を受けて開始する。
+
+## Ver.2　戦闘UI刷新（開発タスク02）
+
+- **実装日**　2026-12-21
+- **対象**　Unity 6000.0.41f1、URP、TBSF、[Battle_001.unity](../Scenes/Battle/Battle_001.unity)
+- **開発目的**　制作者指定の配色と配置で戦闘情報を整理し、スキル行と会話表示を再利用できるようにする。
+
+### 実装内容と仕様上の変更点
+
+- BattleCanvasとTacticalMapCanvasのCanvasScalerはともにScale With Screen Size、基準800×600、幅合わせ（Match 0）を維持。1920×1080では1単位が2.4px、1280×720では1.6px。外周10単位。パネルは #20201E、文字とHPは #EEE7D4、枠は #686760、ENは #6C929E、選択線は #E7A11C。
+- 左上のReadoutはUnitDataとPilotData、Unit.Healthと合算Statsから更新。ATK・DEFとUnitIconは非表示で参照を保持。敵ターン中は親を残し、Readoutとスキル一覧を隠す。別機体のホバー情報は索敵図と操作ボタンの間に収めた。
+- 右下の4行は共通Prefab。旧IconButton/Iconなどの階層名検索と拡大処理を廃止し、各部品をInspector参照に変更。ホバーは枠色、選択は左端の琥珀線、未装備・EN不足・AP不足・発動中は減光で区別。再クリックで解除し、NoneのOKは選択中の行だけに表示する。手動RadarとEnd Turnは一覧の上。既存の入力禁止に合わせてボタンも無効化する。
+- 右上のミニマップは既存のセル・障害物・マーカー・精度・LastKnownを使用。縮小率0.68を中央寄せに反映し、全体図の移動量とズーム中心も縮尺に合わせた。装飾、マップの描画部分、ダメージ数字は入力を通す。ミニマップ本体と全体図のInputBlocker、操作ボタンは入力を受ける。
+- 左下のBattleDialogueは初期非表示。ShowとHideだけを用意した。Battle_001の非表示の旧SkillDetailPanelに残っていたMissing Scriptは、参照フィールドのない欠落コンポーネントだけを除去。旧パネル自体は保持した。
+- 戦闘判定、ダメージ計算、視界、AI、敵情報共有、通信関連、TBSF本体は変更していない。警戒、会話イベント制御、傍受、妨害は対象外。
+
+### 変更した主要ファイル
+
+パスの基準は `Assets/XenoSteel/`。
+
+| 対象 | ファイル |
+| --- | --- |
+| 配置とPrefab | [Scenes/Battle/Battle_001.unity](../Scenes/Battle/Battle_001.unity)、[BattleSkillRow.prefab](../Prefabs/UI/BattleSkillRow.prefab)、[BattleDialogue.prefab](../Prefabs/UI/BattleDialogue.prefab)、[DamagePopup.prefab](../Prefabs/UI/DamagePopup.prefab) |
+| 表示と入力 | [XenoSteelStatusUI.cs](../Scripts/UI/XenoSteelStatusUI.cs)、[XenoSteelUnitInfoUI.cs](../Scripts/UI/XenoSteelUnitInfoUI.cs)、[XenoSteelSkillSelectionUI.cs](../Scripts/Units/XenoSteelSkillSelectionUI.cs)、[XenoSteelSkillRow.cs](../Scripts/UI/XenoSteelSkillRow.cs)（旧XenoSteelSkillSlotPointerを置換）、[XenoSteelDialoguePanel.cs](../Scripts/UI/XenoSteelDialoguePanel.cs) |
+| 操作・索敵図 | [XenoSteelEndTurnUI.cs](../Scripts/UI/XenoSteelEndTurnUI.cs)、[XenoSteelRadarUI.cs](../Scripts/Infomation/XenoSteelRadarUI.cs)、[XenoSteelTacticalMap.cs](../Scripts/Map/XenoSteelTacticalMap.cs) |
+| 開発資料 | [CURRENT_STATE.md](CURRENT_STATE.md)、[ROADMAPv2.md](ROADMAPv2.md)、本記録 |
+
+### 実施したテストと結果
+
+Unityの別プロジェクトにコピーしてバッチPlay Modeで実行。コミット対象と、作業前からの未コミット差分を反映したローカル版で、各63項目成功、失敗0件。入力は検証用の仮想キーボード・マウスを補い、EventSystemのRaycastAllでボタン中央の対象を確認してPointerClickを送信。盤面はUnit・Cellのクリックイベントを呼んだ。
+
+| 確認条件 | 結果 |
+| --- | --- |
+| 画面配置 | Overlayでの操作試験はバッチ既定の640×480。解像度別の描画時だけ両Canvasを検証用カメラに接続し、盤面込みと会話・None確認表示時をRenderTextureで確認。1920×1080で機体480×150、索敵図310角、一覧500×218、会話620×100、余白24。1280×720で余白16、倍率は前者の2/3。外枠の重なり・画面外への逸脱なし。4行の高さと間隔、画面端のホバー情報も確認。 |
+| データと入力 | 味方2機目に機体名と4枠目を変えた一時データを割り当て、切替を確認。HPを100減らしてENを5にするとゲージが追従し全行が無効。回復後の選択、空き枠、ホバー、選択解除、NoneからCellへの変更、会話の初期非表示と試験文字列の表示を確認。 |
+| 発動とターン | Radar_Testは選択だけでは消費せずOKでEN50消費。CellAttackは空きセルでEN50消費。敵ターンの制限と次ラウンドへの復帰を確認。敵の現在セルを射程内、HPを600に設定し、BeamSaberでHP500、使用者EN450→410。演出中の再入力・Radar・行動終了を遮断し、次機のEnd Turnで敵へ移行。 |
+| 索敵図 | セル数、味方2機、操作機の中央寄せ、手動Radar使用後の無効化、全体図の開閉を確認。試験情報でVisualからLastKnownへの画像変更、Radar精度2と5で領域直径180と60（Content内の単位）、全体図への反映を確認。 |
+
+試験用スクリプト、変更したHP・EN・敵位置・機体データ・探知情報、仮の会話文は本編に保存していない。新規の仮画像は使用せず、既存SkillDataのアイコンとLiberationSans SDFを使用。勝敗後の進行保存・シーン遷移は試験中に結果ハンドラーを無効化して除外した。
+
+### 既知の問題・未確認
+
+- 日本語対応のTMPフォントは未同梱。現行英字表示で確認した。長文は枠内で縮小・省略する。会話のページ送りは未実装。
+- 実マウスでの連打、ドラッグ・ホイール、自然な視界変化による索敵情報の遷移、他のシーン、ビルド版は未確認。スキル一覧は先頭4枠のみ。旧テンプレートへの移植は行っていない。
+- 作業前のローカル変更にあった3機のdamageCanvasと味方1機のinformationManagerの参照解除、ゲージFillのアンカー変更はコミットから除外した。両Canvasは制作者の指定で表示に戻した。ダメージ数字の表示は今回の63項目に含まない。
+
+### 制作者が行う手動作業
+
+1. UnityでBattle_001を開き直し、Gameビューを1920×1080、1280×720に切り替える。BattleCanvas/CurrentUnitPanel/ReadoutのTMP・Slider・Fill、RaderPanel/RaderButton（既存の綴り）、EndTurnButton、TacticalMapCanvas/TacticalMap/MiniMapPanelのRectTransformとImageを調整する。1920px基準の寸法を2.4で割って入力する。
+2. Prefabs/UI/BattleSkillRowのXenoSteelSkillRowで通常枠色、ホバー色、無効時の透明度を調整。SelectionのImageで選択線を変更する。スキル画像はData/Units/Skillsの各SkillDataのIconへ設定。行の順番はBattleCanvas/SkillSelectPanelのRowsと機体のSkillsを確認する。
+3. 日本語が必要になった時点で、利用許諾を確認した日本語フォントからTMP Font Assetを作成する。対象文字を収録するかDynamicに設定し、BattleDialogueのSpeaker・Body、BattleSkillRowのSkillName・Cost・確認文、シーンのReadout・UnitInfoPanel・各ボタンのTMPのFont Assetに指定する。会話Prefabを一時表示して日本語の欠字・改行を確認し、初期非表示に戻す。
+4. 実マウスで各スキルの選択とキャンセル、None確定、演出中の連打、手動Radar、End Turn、ミニマップ→全体図→ドラッグ・ズーム→Xを試す。ローカルでダメージ数字が出ない場合は各機のXenoSteelDamagePopupReceiverのDamage CanvasにBattleCanvas/DamagePopupCanvasが割り当てられているか確認する。Blender作業は不要。
+
+### 次の開発候補
+
+制作者による実画面での確認、アスターの武器・斬撃・被弾・効果音の実素材調整、初任務の通しプレイ。今回の作業はタスク02まで。

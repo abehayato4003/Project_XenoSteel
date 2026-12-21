@@ -180,6 +180,7 @@ namespace XenoSteel.Information
 
             Image image =
                 cellObject.GetComponent<Image>();
+            image.raycastTarget = false;
 
             if (cell.IsTaken)
             {
@@ -266,6 +267,7 @@ namespace XenoSteel.Information
 
             Image image =
                 lineObject.GetComponent<Image>();
+            image.raycastTarget = false;
 
             image.color =
                 new Color(0f, 0f, 0f, 0.65f);
@@ -462,9 +464,9 @@ namespace XenoSteel.Information
             Vector2 offsetFromCenter =
                 targetPosition - mapCenter;
 
-            // Contentの回転を考慮して位置を補正
+            // セル座標はContent内、anchoredPositionはViewport内の座標。
             Vector2 rotatedOffset =
-                content.localRotation * offsetFromCenter;
+                content.localRotation * Vector2.Scale(offsetFromCenter, content.localScale);
 
             // ユニットがViewportの中心に来るようにする
             content.anchoredPosition =
@@ -531,6 +533,7 @@ namespace XenoSteel.Information
                 return;
 
             fullMapPanel.SetActive(false);
+            _isDragging = false;
         }
 
         private void Update()
@@ -566,7 +569,8 @@ namespace XenoSteel.Information
                 Vector2 delta =
                     currentMousePosition - _lastMousePosition;
 
-                fullMapContent.anchoredPosition += delta;
+                fullMapContent.anchoredPosition +=
+                    (Vector2)fullMapContent.parent.InverseTransformVector(delta);
 
                 ClampFullMapPosition();
 
@@ -594,6 +598,7 @@ namespace XenoSteel.Information
                         newScale,
                         1f
                     );
+                fullMapContent.anchoredPosition *= newScale / scale.x;
             }
         }
 
@@ -607,12 +612,12 @@ namespace XenoSteel.Information
                 fullMapContent.sizeDelta.y * 0.5f
             );
 
-            Quaternion rotation =
-                Quaternion.Euler(0f, 0f, 45f);
+            Quaternion rotation = fullMapContent.localRotation;
+            float scale = fullMapContent.localScale.x;
 
             Vector2 offset =
                 -(Quaternion.Inverse(rotation) *
-                fullMapContent.anchoredPosition);
+                fullMapContent.anchoredPosition) / scale;
 
             Vector2 targetPosition =
                 mapCenter + offset;
@@ -647,7 +652,7 @@ namespace XenoSteel.Information
                 targetPosition - mapCenter;
 
             fullMapContent.anchoredPosition =
-                -(rotation * newOffset);
+                -(rotation * newOffset) * scale;
         }
     }
 }

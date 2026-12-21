@@ -54,6 +54,12 @@ namespace XenoSteel.Information
             _gridController = gridController;
         }
 
+        private void LateUpdate()
+        {
+            if (_radarAbility != null)
+                UpdateButton();
+        }
+
         private void UpdateButton()
         {
             if (_radarAbility == null)

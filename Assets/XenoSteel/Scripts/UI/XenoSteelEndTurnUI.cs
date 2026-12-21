@@ -15,32 +15,27 @@ namespace XenoSteel.Combat.UI
         public void SetCurrentUnit(Unit unit)
         {
             _currentUnit = unit;
+            LateUpdate();
+        }
 
+        private void LateUpdate()
+        {
             if (_endTurnButton == null)
                 return;
 
-            if (_currentUnit == null)
-            {
-                _endTurnButton.interactable = false;
-                return;
-            }
+            _endTurnButton.interactable = CanEndTurn();
+        }
 
-            _endTurnButton.interactable =
-                _currentUnit.PlayerNumber == 0;
+        private bool CanEndTurn()
+        {
+            return _currentUnit != null && _currentUnit.PlayerNumber == 0 &&
+                _gridController != null && _gridController.GridState is not SkillExecutionState;
         }
 
         public void EndTurn()
         {
-            if (_gridController == null)
-                return;
-
-            if (_currentUnit == null)
-                return;
-
-            if (_currentUnit.PlayerNumber != 0)
-                return;
-
-            _gridController.EndTurn();
+            if (CanEndTurn())
+                _gridController.EndTurn();
         }
     }
 }

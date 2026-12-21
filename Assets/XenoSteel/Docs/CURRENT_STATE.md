@@ -118,6 +118,19 @@ Unity 6000.0.41f1でBattle_001の一時コピーをバッチPlay Mode実行。�
 
 本番用の武器・刀身・被弾・SEの制作、機体ごとの接続点の配線と見た目・聞こえ方の調整が残る。実画面で遮蔽、Radarと最終位置、連打、勝敗後の進行保存・遷移を確認する。専用戦闘シーン、Timeline、カットイン、撃破スロー、警戒、傍受・妨害、新属性・計算式、戦闘UI刷新は今回の対象外。
 
+## Ver.2　戦闘UI刷新（開発タスク02、2026-12-21）
+
+### 実装済み
+
+- [Battle_001](../Scenes/Battle/Battle_001.unity)のBattleCanvasとTacticalMapCanvasはともに幅800基準。1920×1080では外周24px、左上の機体情報480×150px、右上のミニマップ310×310px、右下のスキル4行は幅500px・高さ50px・間隔6px。RadarとEnd Turnは一覧の上に配置。
+- CurrentUnitPanelのReadoutは味方の機体名、パイロット、現在HP／最大HP、現在EN／最大ENとゲージを表示。ATK・DEFの参照は維持した。敵ターンはReadoutとスキルを隠し、操作ボタンを無効化する。
+- [BattleSkillRow](../Prefabs/UI/BattleSkillRow.prefab)はUnitData.skillsの順にアイコン、名前、ENを表示。枠色でホバー、左端の琥珀色の線で選択、減光で使用不可を示す。空きは「-」。同じ行で解除、Noneのみ行内のOKで確定。旧SkillDetailPanelの参照切れコンポーネントはBattle_001から除去済み。
+- ミニマップは既存セルと味方・視認敵・Radar領域・LastKnownを表示し、クリックで全体図、Xで復帰。縮尺を考慮して操作機に中央寄せする。左下の[BattleDialogue](../Prefabs/UI/BattleDialogue.prefab)は620×100px、初期非表示。話者名・本文の表示と非表示のみ。
+
+### 検証と残作業
+
+Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面のイベント、機体切替、各対象種別、ゲージ、手動Radar、索敵図、敵ターンと演出中の制限を確認。1920×1080と1280×720は検証用カメラとRenderTextureで描画し、外枠と行の位置を測定。実マウスでの操作、全体図のドラッグ・ズーム、日本語フォント、他シーンへの展開は未確認。会話進行、警戒、傍受・妨害は未実装。[開発記録](DEVELOPMENT_LOG.md)に試験条件とInspectorでの調整手順を記載。
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。
