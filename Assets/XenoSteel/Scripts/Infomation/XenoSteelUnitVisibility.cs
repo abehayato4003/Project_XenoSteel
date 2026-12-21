@@ -12,6 +12,9 @@ namespace XenoSteel.Information
         private GameObject highlightObject;
 
         [SerializeField]
+        private Collider highlightCollider;
+
+        [SerializeField]
         private GameObject visionLight;
 
         private bool _visible;
@@ -37,8 +40,7 @@ namespace XenoSteel.Information
             if (visualRoot != null)
                 visualRoot.SetActive(visible);
 
-            if (highlightObject != null)
-                highlightObject.SetActive(visible);
+            SetHighlight(visible, true);
 
             if (visionLight != null)
                 visionLight.SetActive(visible);
@@ -56,11 +58,21 @@ namespace XenoSteel.Information
             if (visualRoot != null)
                 visualRoot.SetActive(visible);
 
-            if (highlightObject != null)
-                highlightObject.SetActive(false);
+            SetHighlight(visible, false);
 
             if (visionLight != null)
                 visionLight.SetActive(false);
+        }
+
+        private void SetHighlight(bool visible, bool interactive)
+        {
+            // 敵移動中も視認できる機体には印を残し、従来どおり入力は受けない。
+            // Colliderを分離できない旧Prefabは表示専用時に印ごと無効にする。
+            if (highlightCollider != null)
+                highlightCollider.enabled = interactive;
+
+            if (highlightObject != null)
+                highlightObject.SetActive(visible && (interactive || highlightCollider != null));
         }
     }
 }

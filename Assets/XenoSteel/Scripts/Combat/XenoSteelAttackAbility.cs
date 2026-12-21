@@ -255,6 +255,22 @@ namespace XenoSteel.Combat
             await ExecuteSkill(_currentSkill, null, cell, gridController);
         }
 
+        // 機体のCollider上ではセルにポインターイベントが届かない。
+        public override void OnUnitHighlighted(IUnit unit, IGridController gridController)
+        {
+            if (unit?.CurrentCell != null && _attackableUnits?.Contains(unit) == true &&
+                XenoSteelUnitVisibility.CanPresent(unit))
+            {
+                OnCellHighlighted(unit.CurrentCell, gridController);
+            }
+        }
+
+        public override void OnUnitDehighlighted(IUnit unit, IGridController gridController)
+        {
+            if (unit?.CurrentCell != null && _attackableUnits?.Contains(unit) == true)
+                OnCellDehighlighted(unit.CurrentCell, gridController);
+        }
+
         public override async void OnCellHighlighted(
             ICell cell,
             IGridController gridController)
@@ -361,7 +377,7 @@ namespace XenoSteel.Combat
                 "Highlighters/MarkAsSkillTarget"
             );
             var highlighter = marker != null
-                ? marker.GetComponent<RendererHighlighter>()
+                ? marker.GetComponent<Highlighter>()
                 : null;
 
             if (highlighter != null)

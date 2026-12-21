@@ -100,13 +100,29 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8667705795363643672}
     m_Modifications:
+    - target: {fileID: -5754084199372789682, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: 84213bc9674a4daeb793297db4ee777a, type: 2}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.6
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.6
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.z
@@ -153,6 +169,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_Name
       value: UnitHighLight
       objectReference: {fileID: 0}
@@ -193,7 +213,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2, y: 2.0000005, z: 0.28316277}
+  m_Size: {x: 1.25, y: 1.2500004, z: 0.28316277}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &1293565808777878992 stripped
 MeshRenderer:
@@ -634,6 +654,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   visualRoot: {fileID: 1651751539070026561}
   highlightObject: {fileID: 789070360483232773}
+  highlightCollider: {fileID: 9067829680949641003}
 --- !u!114 &3683722082253446565 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2900550440799979392, guid: 18b31fcb385dcbb418ab11da7ad56422, type: 3}

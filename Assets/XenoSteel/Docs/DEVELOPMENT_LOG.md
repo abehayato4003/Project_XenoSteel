@@ -184,3 +184,59 @@ Unity 6000.0.41f1、URP、Battle_001の一時コピーでバッチPlay Modeを�
 ### 次の開発候補
 
 制作者の実入力確認を踏まえたカメラ速度と注視点の調整、アスターの実素材調整、初任務の通しプレイ。今回はタスク03まで。
+
+## Ver.4　戦場マーカーと範囲表示の改善（開発タスク04）
+
+**実装日**　2026-12-22
+
+### 開発目的
+
+Battle_001の戦場表示をVer.2のUIに揃え、機体や地面を見ながら操作機、射程、効果範囲を読み取れるようにする。制作者がVer.3の日本語表示とカメラ中央寄せを確認済み。
+
+### 実装内容と仕様上の変更点
+
+- 操作機のMarkAsFriendlyとMarkAsSelectedを琥珀（#E7A11C）、他の味方を象牙（#EEE7D4）、表示を許可された敵を赤（#BC564B）にした。UnitHighLightのメッシュをPrefab側でQuadに差し替え、幅0.96の平面に細い四隅を描く。BoxColliderは従来の幅・奥行き1.2を維持した。
+- 敵の印は初期非表示。XenoSteelUnitVisibilityが受け取った表示許可に従う。敵移動時の表示専用状態では視認できる機体に赤い印を残し、印のColliderを無効にする。レーダーや最終確認位置から戦場に印を出す処理はない。
+- AsphaltからTile、FloorCity_Cell、RoadCity_Cellへ継承される上面のRangeOverlayに、移動と射程は青灰（#6C929E、α0.32）、経路とホバーは同色のα0.58、攻撃対象と効果範囲は赤（#BC564B、α0.53）を使用。セルのUnMarkは描画を停止する。機体上でのUnitスキルのホバーも、攻撃可能かつ描画許可のある対象でセルと同じ赤表示になる。
+- TBSFのHighlighterを継承し、既存のMarkAsReachableやHighlighters/MarkAsSkillTargetから共有Materialを切り替える。セル上面から0.004離し、深度テストと深度バイアスを使用。セルの後に四隅を描き、発光・影・深度書き込みを使わない。セルの表示用QuadにColliderはない。
+- TBSF本体、FBX、地面の共有Material、移動・射程・対象判定、ダメージ、AI、視界計算、Fog、索敵、通信、警戒、カメラ、UIは変更していない。
+
+### 変更した主要ファイル
+
+- [Player1 Unit](../Prefabs/Units/Player1%20Unit.prefab)、[Enemy Unit](../Prefabs/Units/Enemy%20Unit.prefab)、[Asphalt](../Prefabs/Cells/City/Asphalt.prefab)
+- [専用Material 6点](../Art/Materials/Battlefield)、[BattlefieldOverlay.shader](../Shaders/BattlefieldOverlay.shader)、[BattlefieldHighlighter.cs](../Scripts/Combat/BattlefieldHighlighter.cs)と関連する.meta
+- [XenoSteelAttackAbility.cs](../Scripts/Combat/XenoSteelAttackAbility.cs)、[XenoSteelUnitVisibility.cs](../Scripts/Infomation/XenoSteelUnitVisibility.cs)
+- [現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、本記録、下記のPNG 3枚
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1の作業用コピーで[Battle_001](../Scenes/Battle/Battle_001.unity)をバッチPlay Mode実行。Ver.3の変更前試験は101項目成功。コミット対象を反映した最終試験は**155項目成功、失敗0**。同じUI寸法の複数回測定も含む。
+
+| 対象 | 結果 |
+|---|---|
+| マーカー | 味方2機の操作交代、選択・解除、敵ターン、次ラウンドで色を確認。4機のQuad、影設定、クリック幅、シェーダーのコンパイルを確認。 |
+| セル | 全501セルを既存の判定結果と照合。移動17、範囲攻撃の射程17、プレビューは赤4と青灰13、ビームサーベルに切替後は青灰5。経路とホバー解除、選択解除、スキル実行後、赤い効果範囲を出したまま行動終了した後の消去を確認。 |
+| 敵の表示 | 初期の敵2機は非表示。表示専用時の赤と入力無効、再表示時の入力復帰、視界外の対象イベントで赤くならないことを確認。敵を画面内に仮配置し、非表示の画像が通常時のPNGと同一のSHA-256になることを確認。敵ターン306フレームで機体と印の表示状態が一致し、敵へのカメラ移動なし。 |
+| 戦闘とVer.3 | (2, 2)から(0, 1)への移動、Unit・Cell・Noneの実行、演出中の入力制限、HP・EN、行動終了、日本語、初回・遠方・端の中央寄せ、索敵図の開閉・LastKnown、手動レーダーを確認。Unit攻撃時のENは450→410、敵HPは600→500。 |
+
+**画面記録**　[通常時](../../../Docs/Screenshots/Ver4/Normal.png) ・ [移動範囲](../../../Docs/Screenshots/Ver4/Move.png) ・ [範囲攻撃](../../../Docs/Screenshots/Ver4/Attack.png)
+
+初回の味方ターンで、既存の手動ズーム処理で少し引いて同じ構図で撮影。検証用カメラにMain Cameraの設定・姿勢をコピーし、撮影中だけCanvasを接続して1920×1080に描画した。3枚とも敵の仮配置前。UIの寸法は1280×720でも測定した。
+
+### 既知の問題・未確認
+
+- 途中の試験でPrefab内のID重複を検出して修正した。撮影後のカメラ試験では初期高さ4.69と手動ズームの下限5の差により4件が失敗。下限への移動を独立に確認し、次のターンでその時点の高さが維持されることを再検証した。カメラ設定は従来どおり。
+- UIと盤面のイベントを一時的なテストコードから呼び、必要時に仮想入力を使用した。可視・不可視の切替、攻撃、遠距離の中央寄せなどに一時的な敵位置・可視状態・HP・EN・装備・索敵情報を使用。本編への試験データ保存や新しい仮素材の追加はない。進行保存を避けるため試験中のみ結果ハンドラーを無効化し、勝敗後の遷移は除外した。
+- 実マウスでの連続操作、全地形・全ズームでの遮蔽とちらつき、ビルド版、共通Prefabを使う他シーンは未確認。モデルや建物に隠れる部分の線は深度判定により見えなくなる。
+- 作業開始時からあるTMP Settings、PlayerTest_Data、Battle_001のローカル差分は保持し、コミットから除外した。別途この3件も含むコピーで同じ試験を行い、155項目成功、失敗0。
+
+### 制作者が行う手動作業
+
+1. Unityで `Assets/XenoSteel/Scenes/Battle/Battle_001.unity` を開き直す。追加の配線とBlender作業は不要。Gameビューで味方を選択し、経路をホバーしてから「範囲攻撃」→「ビームサーベル」→再クリックで解除する。範囲攻撃のプレビュー中に「行動終了」し、印の交代と範囲の消去を確認する。
+2. `Assets/XenoSteel/Art/Materials/Battlefield` でUnitActive、UnitAlly、UnitEnemyを選び、ColorのRGBとAで色と不透明度、Line Widthで太さ、Corner Lengthで腕の長さを調整する。CellReachable、CellPath、CellTargetはCorner Lengthを0に保ち、ColorのAで面、Cell Border Opacityで境界の不透明度を調整する。
+3. 割当を変える場合はPlayer1 UnitとAsphaltのHighlighters配下にあるBattlefieldHighlighterのMaterialを確認する。AsphaltのUnMarkは空欄を保つ。敵はEnemy UnitのUnitHighLightのMesh RendererでUnitEnemyを変更する。UnitHighLightのScaleとColliderはクリック範囲に関わるので、線の調整にはMaterialを使う。
+4. 建物沿いで手動ズームとドラッグを行い、線のちらつき、地面の読みやすさ、機体・建物による遮蔽を確認する。敵が視界を出入りする場面で、視界外に印が残らないことを確認する。
+
+### 次の開発候補
+
+アスターの武器・斬撃・被弾・効果音の実素材調整と初任務の通しプレイ。今回はタスク04まで。

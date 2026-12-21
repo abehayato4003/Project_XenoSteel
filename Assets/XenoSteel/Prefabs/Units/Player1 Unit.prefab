@@ -355,13 +355,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1475985202764374347}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa6d2e9f1f71fd4dbe998def9aec537, type: 3}
+  m_Script: {fileID: 11500000, guid: f4ea6138d8124415a8f0087d15b8ccc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 3364306067800131935}
-  _color: {r: 1, g: 0.33490568, b: 0.33490568, a: 1}
-  _propertyName: _BaseColor
-  _materialIndex: 0
+  overlay: {fileID: 3364306067800131935}
+  material: {fileID: 2100000, guid: f485a6edfd9141dabbabe7cc8194345f, type: 2}
 --- !u!1 &3042654025118615590
 GameObject:
   m_ObjectHideFlags: 0
@@ -441,13 +439,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 3287538492983655402}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa6d2e9f1f71fd4dbe998def9aec537, type: 3}
+  m_Script: {fileID: 11500000, guid: f4ea6138d8124415a8f0087d15b8ccc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 3364306067800131935}
-  _color: {r: 1, g: 1, b: 1, a: 1}
-  _propertyName: _BaseColor
-  _materialIndex: 0
+  overlay: {fileID: 3364306067800131935}
+  material: {fileID: 2100000, guid: 856bdc99834c48e199f78f9f399e8240, type: 2}
 --- !u!1 &3348370933979594842
 GameObject:
   m_ObjectHideFlags: 0
@@ -737,13 +733,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 8149430279135972821}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa6d2e9f1f71fd4dbe998def9aec537, type: 3}
+  m_Script: {fileID: 11500000, guid: f4ea6138d8124415a8f0087d15b8ccc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 3364306067800131935}
-  _color: {r: 0, g: 1, b: 0.049153566, a: 1}
-  _propertyName: _BaseColor
-  _materialIndex: 0
+  overlay: {fileID: 3364306067800131935}
+  material: {fileID: 2100000, guid: 856bdc99834c48e199f78f9f399e8240, type: 2}
 --- !u!1 &8496154059424340793
 GameObject:
   m_ObjectHideFlags: 0
@@ -785,13 +779,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 8496154059424340793}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa6d2e9f1f71fd4dbe998def9aec537, type: 3}
+  m_Script: {fileID: 11500000, guid: f4ea6138d8124415a8f0087d15b8ccc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 3364306067800131935}
-  _color: {r: 1, g: 1, b: 1, a: 1}
-  _propertyName: _BaseColor
-  _materialIndex: 0
+  overlay: {fileID: 3364306067800131935}
+  material: {fileID: 2100000, guid: f485a6edfd9141dabbabe7cc8194345f, type: 2}
 --- !u!1 &9057709342469799536
 GameObject:
   m_ObjectHideFlags: 0
@@ -833,13 +825,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 9057709342469799536}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa6d2e9f1f71fd4dbe998def9aec537, type: 3}
+  m_Script: {fileID: 11500000, guid: f4ea6138d8124415a8f0087d15b8ccc0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 3364306067800131935}
-  _color: {r: 0.33962262, g: 0.33962262, b: 0.33962262, a: 1}
-  _propertyName: _BaseColor
-  _materialIndex: 0
+  overlay: {fileID: 3364306067800131935}
+  material: {fileID: 2100000, guid: f485a6edfd9141dabbabe7cc8194345f, type: 2}
 --- !u!1001 &4139370092213933531
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -848,13 +838,29 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7139901449843538749}
     m_Modifications:
+    - target: {fileID: -5754084199372789682, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 23be0093fa623bc408700b3706381c89, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: f485a6edfd9141dabbabe7cc8194345f, type: 2}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.6
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.6
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 23be0093fa623bc408700b3706381c89, type: 3}
       propertyPath: m_LocalScale.z
@@ -941,7 +947,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2, y: 2.0000005, z: 0.28316277}
+  m_Size: {x: 1.25, y: 1.2500004, z: 0.28316277}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &4538298391581749808 stripped
 Transform:
