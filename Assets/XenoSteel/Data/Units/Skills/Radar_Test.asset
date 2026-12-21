@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skillName: Radar
   icon: {fileID: -2067686930, guid: b23efbd12ad13284bb8d41c354d2faa1, type: 3}
-  range: 1
+  range: 5
   energyCost: 50
-  area: 0
-  attackShape: 0
-  attackWidth: 1
-  requiresTarget: 1
+  rangeShape: 0
+  width: 1
+  targetMode: 1
   targetType: 2
+  cellTargetRange: 1
   presentation: {fileID: 0}
   effects:
   - rid: 6918977290982916166
@@ -30,5 +30,5 @@ MonoBehaviour:
     - rid: 6918977290982916166
       type: {class: XenoSteelRadarEffect, ns: XenoSteel.Combat, asm: Assembly-CSharp}
       data:
-        radarRange: 5
+        radarRange: 10
         radarAccuracy: 4

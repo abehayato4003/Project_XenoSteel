@@ -262,8 +262,8 @@ namespace XenoSteel.Information
                     cell.GridCoordinates.y
                 );
 
-                informationManager.ConfirmRadarPlayer(
-                    result.Target,
+                informationManager.ConfirmRadarArea(
+                    observer,
                     cellPosition,
                     round,
                     result.InformationPrecision
@@ -469,8 +469,8 @@ namespace XenoSteel.Information
                         target.CurrentCell.GridCoordinates.y
                     );
 
-                informationManager.ConfirmRadarPlayer(
-                    target,
+                informationManager.ConfirmRadarArea(
+                    observer,
                     cellPosition,
                     round,
                     informationPrecision

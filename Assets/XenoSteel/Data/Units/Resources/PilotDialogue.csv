@@ -1,0 +1,4 @@
+PilotID,Category,Text
+PILOT_001,talkSearchGather,敵影を捜索中。進路は{Direction}。
+PILOT_001,talkAttackTarget,目標座標は{TargetX},{TargetY}。攻撃を開始する。
+PILOT_002,talkSearchGather,周辺を警戒しつつ前進する。

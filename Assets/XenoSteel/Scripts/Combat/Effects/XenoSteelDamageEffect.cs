@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Linq;
 
 using TurnBasedStrategyFramework.Unity.Units;
 
@@ -16,10 +17,6 @@ namespace XenoSteel.Combat
         [Header("ダメージ性能")]
         public int power = 100;
 
-        [Header("範囲攻撃ダメージ")]
-        [Range(0f, 1f)]
-        public float areaDamageMultiplier = 0.5f;
-
         [Header("属性")]
         public string attribute;
 
@@ -32,6 +29,18 @@ namespace XenoSteel.Combat
             Unit attackerUnit = context.User as Unit;
             Unit targetUnit = context.Target as Unit;
 
+            if (targetUnit == null &&
+                context.TargetCell != null &&
+                context.GridController != null)
+            {
+                targetUnit = context.GridController.UnitManager
+                    .GetUnits()
+                    .FirstOrDefault(unit =>
+                        unit != null &&
+                        unit.PlayerNumber != attackerUnit.PlayerNumber &&
+                        unit.CurrentCell == context.TargetCell) as Unit;
+            }
+
             if (attackerUnit == null || targetUnit == null)
                 return;
 
@@ -42,7 +51,9 @@ namespace XenoSteel.Combat
                 targetUnit.GetComponent<XenoSteelInitiative>();
 
             if (attackerInitiative == null ||
-                targetInitiative == null)
+                targetInitiative == null ||
+                attackerInitiative.Stats == null ||
+                targetInitiative.Stats == null)
                 return;
 
             int damage =

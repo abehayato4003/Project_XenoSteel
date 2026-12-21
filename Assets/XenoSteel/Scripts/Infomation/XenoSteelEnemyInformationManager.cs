@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using UnityEngine;
 
@@ -16,16 +17,38 @@ namespace XenoSteel.Information
         private readonly Dictionary<object, XenoSteelEnemyInformation> _playerInformations
             = new Dictionary<object, XenoSteelEnemyInformation>();
 
+        private readonly Dictionary<object, XenoSteelEnemyInformationPacket>
+            _visualPackets =
+                new Dictionary<object, XenoSteelEnemyInformationPacket>();
+
+        private readonly List<XenoSteelEnemyInformationPacket> _radarPackets =
+            new List<XenoSteelEnemyInformationPacket>();
+
+        private int _nextPacketId = 1;
+
         public void ConfirmPlayer(
-            object player,
+            IUnit observer,
+            IUnit player,
             XenoSteelInformationSource source,
             Vector2Int cell,
             int round)
         {
+            if (observer == null || player == null)
+            {
+                return;
+            }
+
+            bool shouldPublish = false;
+
             if (_playerInformations.TryGetValue(
                 player,
                 out var information))
             {
+                shouldPublish =
+                    information.Source != source ||
+                    information.State != XenoSteelEnemyInformationState.Confirmed ||
+                    information.LastKnownCell != cell;
+
                 information.UpdateInformation(
                     source,
                     cell,
@@ -33,6 +56,7 @@ namespace XenoSteel.Information
             }
             else
             {
+                shouldPublish = true;
                 _playerInformations.Add(
                     player,
                     new XenoSteelEnemyInformation(
@@ -40,6 +64,15 @@ namespace XenoSteel.Information
                         source,
                         cell,
                         round));
+            }
+
+            if (shouldPublish || !_visualPackets.ContainsKey(player))
+            {
+                _visualPackets[player] = CreatePacket(
+                    observer.UnitID,
+                    player,
+                    _playerInformations[player]
+                );
             }
 
             Debug.Log(
@@ -66,67 +99,98 @@ namespace XenoSteel.Information
             return _playerInformations;
         }
 
-        public void ConfirmRadarPlayer(
-            IUnit player,
+        public IReadOnlyList<XenoSteelEnemyInformationPacket>
+            GetLatestTargetPackets()
+        {
+            return _visualPackets.Values
+                .Concat(_radarPackets)
+                .Where(packet => packet != null && packet.Information != null)
+                .ToList();
+        }
+
+        public void MarkUnseenVisualInformationsLastKnown(
+            IEnumerable<IUnit> currentlyVisiblePlayers)
+        {
+            HashSet<IUnit> visiblePlayers =
+                currentlyVisiblePlayers != null
+                    ? new HashSet<IUnit>(currentlyVisiblePlayers)
+                    : new HashSet<IUnit>();
+
+            foreach (var pair in _playerInformations)
+            {
+                var player = pair.Key as IUnit;
+                var information = pair.Value;
+
+                if (player == null || information == null ||
+                    information.Source != XenoSteelInformationSource.Visual ||
+                    information.State != XenoSteelEnemyInformationState.Confirmed ||
+                    visiblePlayers.Contains(player))
+                {
+                    continue;
+                }
+
+                information.SetLastKnown();
+            }
+        }
+
+        public void ConfirmRadarArea(
+            IUnit observer,
             Vector2Int cell,
             int round,
             int informationPrecision)
         {
-            if (player == null)
+            if (observer == null)
                 return;
 
-            if (!_playerInformations.TryGetValue(
-                player,
-                out var information))
-            {
-                information = new XenoSteelEnemyInformation(
-                    XenoSteelEnemyInformationState.Confirmed,
-                    XenoSteelInformationSource.Radar,
+            XenoSteelRadarArea radarArea =
+                XenoSteelRadarArea.FromDetectedCell(
                     cell,
+                    informationPrecision
+                );
+            if (radarArea == null)
+            {
+                return;
+            }
+
+            XenoSteelEnemyInformationPacket existingPacket = _radarPackets
+                .FirstOrDefault(packet =>
+                    packet.Information.RadarArea != null &&
+                    packet.Information.RadarArea.CenterCell ==
+                        radarArea.CenterCell &&
+                    packet.Information.RadarArea.Radius == radarArea.Radius &&
+                    packet.Information.InformationPrecision ==
+                        radarArea.InformationPrecision);
+
+            if (existingPacket != null)
+            {
+                existingPacket.Information.SetRadarAreaInformation(
+                    radarArea,
                     round
                 );
-
-                _playerInformations.Add(
-                    player,
-                    information);
-            }
-            else
-            {
-                // Visualで現在確認できているPlayerは、
-                // Radar情報で上書きしない。
-                if (information.Source ==
-                    XenoSteelInformationSource.Visual &&
-                    information.State !=
-                    XenoSteelEnemyInformationState.LastKnown)
-                {
-                    return;
-                }
-
-                // LastKnownになったPlayerはRadarで再検出できる。
-                // この場合は精度比較を行わず、
-                // Radar情報で更新する。
-                // Radar同士の場合だけ、
-                // より高い精度の情報を維持する。
-                if (information.State ==
-                    XenoSteelEnemyInformationState.Confirmed &&
-                    information.Source ==
-                    XenoSteelInformationSource.Radar &&
-                    information.InformationPrecision >
-                    informationPrecision)
-                {
-                    return;
-                }
+                return;
             }
 
-            information.SetRadarInformation(
-                cell,
-                round,
-                informationPrecision
+            var radarInformation = new XenoSteelEnemyInformation(
+                XenoSteelEnemyInformationState.Confirmed,
+                XenoSteelInformationSource.Radar,
+                radarArea.CenterCell,
+                round
             );
+            radarInformation.SetRadarAreaInformation(
+                radarArea,
+                round
+            );
+
+            _radarPackets.Add(CreatePacket(
+                observer.UnitID,
+                null,
+                radarInformation
+            ));
 
             Debug.Log(
                 $"Enemy Radar Detection: " +
-                $"Player={player.UnitID}, " +
+                $"Observer={observer.UnitID}, " +
+                $"AreaCenter={radarArea.CenterCell}, " +
                 $"Precision={informationPrecision}"
             );
         }
@@ -156,11 +220,17 @@ namespace XenoSteel.Information
             foreach (object player in expiredPlayers)
             {
                 _playerInformations.Remove(player);
+                _visualPackets.Remove(player);
 
                 Debug.Log(
                     $"Player Information Expired: Player={player}"
                 );
             }
+
+            _radarPackets.RemoveAll(packet =>
+                packet == null ||
+                packet.Information == null ||
+                currentRound - packet.Information.LastUpdatedRound >= 3);
         }
 
         private readonly HashSet<Vector2Int> _observedCells =
@@ -186,6 +256,21 @@ namespace XenoSteel.Information
                 return;
 
             _playerInformations.Remove(player);
+            _visualPackets.Remove(player);
+        }
+
+        private XenoSteelEnemyInformationPacket CreatePacket(
+            int senderUnitId,
+            IUnit target,
+            XenoSteelEnemyInformation information)
+        {
+            return new XenoSteelEnemyInformationPacket(
+                _nextPacketId++,
+                senderUnitId,
+                XenoSteelEnemyInformationPacketType.TargetFound,
+                target,
+                information
+            );
         }
     }
 }

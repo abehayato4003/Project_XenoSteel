@@ -13,9 +13,10 @@ namespace XenoSteel.Units
 
         [Header("基本情報")]
         public string pilotName;
+        public string pilotId;
 
-        [Header("AI Personality")]
-        public XenoSteelAIPersonality aiPersonality;
+        [Header("AI Type")]
+        public XenoSteelAIType aiType = XenoSteelAIType.Assault;
 
         [Header("Pilot Status Multiplier")]
         [SerializeField] private float hpMultiplier = 1.0f;

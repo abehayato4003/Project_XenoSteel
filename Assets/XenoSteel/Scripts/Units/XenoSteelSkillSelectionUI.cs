@@ -1,7 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
-
 using TurnBasedStrategyFramework.Common.Units;
 
 
@@ -18,9 +16,8 @@ namespace XenoSteel.Units
         private XenoSteel.Combat.SkillData[] _skills;
 
         private Button[] _iconButtons = new Button[4];
-        private Image[] _icons = new Image[4];
         private Button[] _yesButtons = new Button[4];
-
+        private Image[] _icons = new Image[4];
         private Color[] _normalColors = new Color[4];
 
         private Transform[] _slotTransforms = new Transform[4];
@@ -34,7 +31,7 @@ namespace XenoSteel.Units
         private const float HoverScale = 1.08f;
         private const float UnselectedAlpha = 0.45f;
 
-        public void SetCurrentUnit(IUnit unit, bool isPlayerUnit)
+        public async void SetCurrentUnit(IUnit unit, bool isPlayerUnit)
         {
             ResetSlotVisuals();
 
@@ -66,7 +63,7 @@ namespace XenoSteel.Units
                 return;
             }
 
-            _attackAbility.ClearCurrentSkill();
+            await _attackAbility.ClearCurrentSkill();
 
             _skills = initiative.UnitData.skills;
 
@@ -150,9 +147,17 @@ namespace XenoSteel.Units
             var yesButtonTransform =
                 slot.transform.Find("YesButton");
 
+            _yesButtons[index] = yesButtonTransform != null
+                ? yesButtonTransform.GetComponent<Button>()
+                : null;
+
+            if (yesButtonTransform != null)
+            {
+                yesButtonTransform.gameObject.SetActive(false);
+            }
+
             if (iconButtonTransform == null ||
-                iconTransform == null ||
-                yesButtonTransform == null)
+                iconTransform == null)
             {
                 Debug.LogError(
                     $"SkillSlot {index + 1} の構成が正しくありません。");
@@ -180,12 +185,8 @@ namespace XenoSteel.Units
             _icons[index] =
                 iconTransform.GetComponent<Image>();
 
-            _yesButtons[index] =
-                yesButtonTransform.GetComponent<Button>();
-
             if (_iconButtons[index] == null ||
-                _icons[index] == null ||
-                _yesButtons[index] == null)
+                _icons[index] == null)
             {
                 Debug.LogError(
                     $"SkillSlot {index + 1} のButton/Imageが見つかりません。");
@@ -194,17 +195,18 @@ namespace XenoSteel.Units
             }
 
             _iconButtons[index].onClick.RemoveAllListeners();
-            _yesButtons[index].onClick.RemoveAllListeners();
 
             int capturedIndex = index;
 
             _iconButtons[index].onClick.AddListener(
                 () => OnSkillButtonClicked(capturedIndex));
 
-            _yesButtons[index].onClick.AddListener(
-                () => OnYesButtonClicked(capturedIndex));
-
-            _yesButtons[index].gameObject.SetActive(false);
+            if (_yesButtons[index] != null)
+            {
+                _yesButtons[index].onClick.RemoveAllListeners();
+                _yesButtons[index].onClick.AddListener(
+                    () => OnYesButtonClicked(capturedIndex));
+            }
 
             var image =
                 _iconButtons[index].GetComponent<Image>();
@@ -235,7 +237,7 @@ namespace XenoSteel.Units
             _slotCanvasGroups[index].alpha = 1f;
         }
 
-        private void OnSkillButtonClicked(int index)
+        private async void OnSkillButtonClicked(int index)
         {
             if (_skills == null ||
                 index >= _skills.Length ||
@@ -250,16 +252,17 @@ namespace XenoSteel.Units
             // 同じスキルを再クリック → 選択解除
             if (_attackAbility.CurrentSkill == skill)
             {
-                _attackAbility.ClearCurrentSkill();
+                await _attackAbility.ClearCurrentSkill();
                 ResetSlotVisuals();
                 return;
             }
 
             // 別のスキルをクリック → そのスキルへ切り替え
-            _attackAbility.SetCurrentSkill(skill);
+            await _attackAbility.SetCurrentSkill(skill);
             SetSelectedSlot(index);
 
-            if (skill.targetType == XenoSteel.Combat.SkillTargetType.None)
+            if (skill.targetType == XenoSteel.Combat.SkillTargetType.None &&
+                _yesButtons[index] != null)
             {
                 _yesButtons[index].gameObject.SetActive(true);
             }
@@ -270,20 +273,20 @@ namespace XenoSteel.Units
             if (_skills == null ||
                 index >= _skills.Length ||
                 _skills[index] == null ||
-                _attackAbility == null)
+                _attackAbility == null ||
+                _attackAbility.CurrentSkill != _skills[index] ||
+                _skills[index].targetType !=
+                    XenoSteel.Combat.SkillTargetType.None)
             {
                 return;
             }
 
-            if (_attackAbility.CurrentSkill != _skills[index])
+            if (_yesButtons[index] != null)
             {
-                return;
+                _yesButtons[index].gameObject.SetActive(false);
             }
-
-            _yesButtons[index].gameObject.SetActive(false);
 
             _attackAbility.ConfirmCurrentSkill();
-
             ResetSlotVisuals();
         }
 
@@ -292,19 +295,6 @@ namespace XenoSteel.Units
             _selectedSlot = selectedIndex;
 
             UpdateSlotVisuals();
-
-            for (int i = 0; i < 4; i++)
-            {
-                if (_yesButtons[i] == null)
-                {
-                    continue;
-                }
-
-                if (i != selectedIndex)
-                {
-                    _yesButtons[i].gameObject.SetActive(false);
-                }
-            }
         }
 
         private void ResetSlotVisuals()
@@ -326,14 +316,14 @@ namespace XenoSteel.Units
                     _slotCanvasGroups[i].alpha = 1f;
                 }
 
-                if (_yesButtons[i] != null)
-                {
-                    _yesButtons[i].gameObject.SetActive(false);
-                }
-
                 if (_iconButtons[i] != null)
                 {
                     _iconButtons[i].interactable = true;
+                }
+
+                if (_yesButtons[i] != null)
+                {
+                    _yesButtons[i].gameObject.SetActive(false);
                 }
             }
         }

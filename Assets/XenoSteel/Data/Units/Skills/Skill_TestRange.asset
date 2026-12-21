@@ -16,10 +16,9 @@ MonoBehaviour:
   icon: {fileID: 849359091, guid: b23efbd12ad13284bb8d41c354d2faa1, type: 3}
   range: 5
   energyCost: 60
-  area: 0
-  attackShape: 0
-  attackWidth: 1
-  requiresTarget: 1
+  rangeShape: 0
+  width: 1
+  targetMode: 0
   targetType: 0
   presentation: {fileID: 0}
   effects:
@@ -31,5 +30,4 @@ MonoBehaviour:
       type: {class: XenoSteelDamageEffect, ns: XenoSteel.Combat, asm: Assembly-CSharp}
       data:
         power: 80
-        areaDamageMultiplier: 0.5
         attribute: 

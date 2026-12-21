@@ -1,18 +1,16 @@
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading.Tasks;
 using TurnBasedStrategyFramework.Common.Cells;
 using TurnBasedStrategyFramework.Common.Controllers;
 using TurnBasedStrategyFramework.Common.Controllers.GridStates;
 using TurnBasedStrategyFramework.Common.Units;
 using TurnBasedStrategyFramework.Common.Units.Abilities;
+using TurnBasedStrategyFramework.Unity.Highlighters;
 using TurnBasedStrategyFramework.Unity.Units;
 using TurnBasedStrategyFramework.Unity.Units.Abilities;
 using UnityEngine;
 using XenoSteel.Core;
-using XenoSteel.Units;
 using XenoSteel.Information;
-using System.Threading.Tasks;
-
 
 namespace XenoSteel.Combat
 {
@@ -20,138 +18,166 @@ namespace XenoSteel.Combat
     {
         private SkillData _currentSkill;
         private HashSet<IUnit> _attackableUnits;
-        private IGridController _gridController;
-
         private HashSet<ICell> _cellsInRange;
-        private ICell _highlightedCell;
+        private HashSet<ICell> _hoveredEffectCells;
+        private ICell _highlightedTargetCell;
+        private IGridController _gridController;
+        private TaskCompletionSource<bool> _stateCleanupCompleted;
+        private bool _deferRangeDisplay;
 
         public SkillData CurrentSkill => _currentSkill;
 
         [SerializeField]
         private XenoSteelAttackPresentation attackPresentation;
+
         [SerializeField]
         private XenoSteelInformationManager informationManager;
 
         public override void Initialize(IGridController gridController)
         {
             base.Initialize(gridController);
-
             _gridController = gridController;
             _currentSkill = null;
             _attackableUnits = null;
+            _cellsInRange = null;
+            _hoveredEffectCells = null;
+            _highlightedTargetCell = null;
+            _stateCleanupCompleted = null;
+            _deferRangeDisplay = false;
         }
 
         public override void OnAbilitySelected(IGridController gridController)
         {
             _gridController = gridController;
-
-            if (_attackableUnits != null)
-            {
-                _gridController.UnitManager.UnMark(_attackableUnits);
-                _attackableUnits = null;
-            }
         }
 
-        public void SetCurrentSkill(SkillData skill)
+        public async Task SetCurrentSkill(SkillData skill)
         {
-            if (skill == null || _gridController == null)
+            if (skill == null ||
+                _gridController == null ||
+                UnitReference == null ||
+                UnitReference.CurrentCell == null ||
+                (skill.targetType == SkillTargetType.Cell &&
+                 skill.targetMode != TargetMode.AllInRange))
             {
                 return;
             }
 
+            await ClearRangeHighlights();
+            _currentSkill = skill;
+
+            if (skill.targetType == SkillTargetType.Unit)
+            {
+                _attackableUnits = new HashSet<IUnit>(
+                    XenoSteelAttackTargeting.GetAttackableTargets(
+                        UnitReference,
+                        skill,
+                        _gridController
+                    )
+                );
+            }
+
+            if (skill.targetType != SkillTargetType.None)
+            {
+                _cellsInRange = new HashSet<ICell>(
+                    XenoSteelAttackTargeting.GetReachableCells(
+                        UnitReference,
+                        skill,
+                        _gridController
+                    )
+                );
+
+            }
+
+            _deferRangeDisplay = true;
+            bool leavingSelectedState =
+                _gridController.GridState is GridStateUnitSelected;
+
+            if (leavingSelectedState)
+            {
+                _stateCleanupCompleted = new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+            }
+
+            // Selecting a skill switches the active ability so MoveAbility no
+            // longer redraws its range or intercepts cell clicks.
             _gridController.GridState =
                 new GridStateUnitSelected(UnitReference, this);
 
-            if (_attackableUnits != null)
+            if (_stateCleanupCompleted != null)
             {
-                _gridController.UnitManager.UnMark(_attackableUnits);
-                _attackableUnits = null;
+                await _stateCleanupCompleted.Task;
+                await Awaitable.NextFrameAsync();
+                _stateCleanupCompleted = null;
             }
 
-            if (_cellsInRange != null)
+            var cellsToClear = new HashSet<ICell>(
+                _gridController.CellManager.GetCells()
+            );
+            if (cellsToClear.Count > 0)
             {
-                _gridController.CellManager.UnMark(_cellsInRange);
-                _cellsInRange = null;
+                await _gridController.CellManager.UnMark(cellsToClear);
             }
 
-            _currentSkill = skill;
-
-            if (_currentSkill.targetType == SkillTargetType.None)
+            _deferRangeDisplay = false;
+            if (skill.targetType != SkillTargetType.None &&
+                _cellsInRange != null &&
+                _cellsInRange.Count > 0)
             {
-                // None Skillはここでは実行しない
-                // UI側でYesを押したときにExecuteCurrentSkill()を呼ぶ
-                return;
+                await _gridController.CellManager.MarkAsReachable(_cellsInRange);
             }
-
-            if (_currentSkill.targetType == SkillTargetType.Cell)
-            {
-                DisplayCellTargets(_gridController);
-                return;
-            }
-
-            _attackableUnits = new HashSet<IUnit>(
-                XenoSteelAttackTargeting.GetAttackableTargets(
-                    UnitReference,
-                    _currentSkill,
-                    _gridController));
-
-            Display(_gridController);
         }
 
-        public void ClearCurrentSkill()
+        public async Task ClearCurrentSkill()
         {
+            await ClearRangeHighlights();
+            _currentSkill = null;
+
             if (_gridController != null)
             {
-                if (_attackableUnits != null)
-                {
-                    _gridController.UnitManager.UnMark(_attackableUnits);
-                }
-
-                if (_cellsInRange != null)
-                {
-                    _gridController.CellManager.UnMark(_cellsInRange);
-                }
-
                 _gridController.GridState = new GridStateAwaitInput();
             }
-
-            _attackableUnits = null;
-            _cellsInRange = null;
-            _highlightedCell = null;
-            _currentSkill = null;
         }
 
-        public void ConfirmCurrentSkill()
+        private async Task ClearRangeHighlights()
         {
-            if (_currentSkill == null)
+            if (_gridController != null && _hoveredEffectCells != null)
             {
-                return;
+                await _gridController.CellManager.UnMark(_hoveredEffectCells);
             }
 
-            if (_currentSkill.targetType != SkillTargetType.None)
+            if (_gridController != null && _cellsInRange != null)
             {
-                return;
+                await _gridController.CellManager.UnMark(_cellsInRange);
             }
 
-            ExecuteNoTargetSkill(_gridController);
+            _cellsInRange = null;
+            _attackableUnits = null;
+            _hoveredEffectCells = null;
+            _highlightedTargetCell = null;
         }
 
         public override async void Display(IGridController gridController)
         {
-            if (_currentSkill == null || _attackableUnits == null)
+            if (_currentSkill == null ||
+                _currentSkill.targetType == SkillTargetType.None ||
+                _deferRangeDisplay ||
+                _cellsInRange == null ||
+                _cellsInRange.Count == 0)
             {
                 return;
             }
 
-            await gridController.UnitManager.MarkAsTargetable(
-                _attackableUnits);
+            await gridController.CellManager.MarkAsReachable(_cellsInRange);
         }
 
         public override void CleanUp(IGridController gridController)
         {
-            if (_attackableUnits != null)
+            if (_stateCleanupCompleted != null)
             {
-                gridController.UnitManager.UnMark(_attackableUnits);
+                _stateCleanupCompleted.TrySetResult(true);
+                return;
             }
 
             if (_cellsInRange != null)
@@ -159,68 +185,170 @@ namespace XenoSteel.Combat
                 gridController.CellManager.UnMark(_cellsInRange);
             }
 
+            if (_hoveredEffectCells != null)
+            {
+                gridController.CellManager.UnMark(_hoveredEffectCells);
+            }
+
             _cellsInRange = null;
+            _attackableUnits = null;
+            _hoveredEffectCells = null;
+            _highlightedTargetCell = null;
         }
 
         public override async void OnUnitClicked(
             IUnit unit,
             IGridController gridController)
         {
-            if (_currentSkill == null)
-            {
-                Debug.Log("Skill未選択");
-                return;
-            }
-
-            if (_currentSkill.targetType != SkillTargetType.Unit)
-            {
-                return;
-            }
-
-            if (UnitReference.ActionPoints <= 0)
-            {
-                return;
-            }
-
-            if (_attackableUnits == null ||
+            if (_currentSkill == null ||
+                _currentSkill.targetType != SkillTargetType.Unit ||
+                UnitReference == null ||
+                UnitReference.ActionPoints <= 0 ||
+                _attackableUnits == null ||
                 !_attackableUnits.Contains(unit))
             {
                 return;
             }
 
-            var attackerUnit = UnitReference as Unit;
+            await ExecuteUnitSkill(unit, _currentSkill, gridController);
+        }
 
-            if (attackerUnit == null)
+        public override async void OnCellClicked(
+            ICell cell,
+            IGridController gridController)
+        {
+            if (_currentSkill == null ||
+                _currentSkill.targetType != SkillTargetType.Cell ||
+                UnitReference == null ||
+                UnitReference.ActionPoints <= 0 ||
+                _cellsInRange == null ||
+                !_cellsInRange.Contains(cell) ||
+                XenoSteelAttackTargeting.IsObstacleCell(cell) ||
+                !XenoSteelAttackTargeting.IsCellInRange(
+                    UnitReference.CurrentCell,
+                    cell,
+                    _currentSkill
+                ))
             {
                 return;
             }
 
-            var attackerInitiative =
-                attackerUnit.GetComponent<XenoSteelInitiative>();
+            await ExecuteCellSkill(cell, _currentSkill, gridController);
+        }
 
-            if (attackerInitiative == null)
+        public override async void OnCellHighlighted(
+            ICell cell,
+            IGridController gridController)
+        {
+            if (XenoSteelAttackTargeting.IsObstacleCell(cell))
+            {
+                await gridController.CellManager.UnMarkAsHighlighted(cell);
+                return;
+            }
+
+            if (_currentSkill == null ||
+                _currentSkill.targetType == SkillTargetType.None ||
+                _cellsInRange == null ||
+                !_cellsInRange.Contains(cell))
             {
                 return;
             }
 
-            int energyCost = _currentSkill.energyCost;
-
-            if (!attackerInitiative.Stats.CanConsumeEN(energyCost))
+            if (_currentSkill.targetType == SkillTargetType.Cell)
             {
-                Debug.Log(
-                    $"EN不足: Skill={_currentSkill.skillName}, " +
-                    $"必要EN={energyCost}, " +
-                    $"現在EN={attackerInitiative.Stats.EN}"
+                if (_highlightedTargetCell != null &&
+                    _highlightedTargetCell != cell)
+                {
+                    await ClearHoveredEffectRange();
+                }
+
+                _highlightedTargetCell = cell;
+                _hoveredEffectCells = new HashSet<ICell>(
+                    XenoSteelAttackTargeting.GetCellTargetRangeCells(
+                        cell,
+                        _currentSkill,
+                        gridController
+                    )
                 );
 
+                foreach (var effectCell in _hoveredEffectCells)
+                {
+                    await ApplySkillTargetHighlight(effectCell);
+                }
+
                 return;
             }
 
-            await ExecuteUnitSkill(
-                unit,
-                _currentSkill,
-                gridController
+            await gridController.CellManager.MarkAsReachable(cell);
+            await ApplySkillTargetHighlight(cell);
+        }
+
+        public override async void OnCellDehighlighted(
+            ICell cell,
+            IGridController gridController)
+        {
+            if (_currentSkill == null ||
+                _currentSkill.targetType == SkillTargetType.None ||
+                XenoSteelAttackTargeting.IsObstacleCell(cell))
+            {
+                return;
+            }
+
+            if (_currentSkill.targetType == SkillTargetType.Cell)
+            {
+                if (cell == _highlightedTargetCell)
+                {
+                    await ClearHoveredEffectRange();
+                    if (_cellsInRange != null)
+                    {
+                        await gridController.CellManager.MarkAsReachable(
+                            _cellsInRange
+                        );
+                    }
+                }
+
+                return;
+            }
+
+            if (_cellsInRange == null || !_cellsInRange.Contains(cell))
+            {
+                return;
+            }
+
+            await gridController.CellManager.UnMarkAsHighlighted(cell);
+            await gridController.CellManager.MarkAsReachable(cell);
+        }
+
+        private async Task ClearHoveredEffectRange()
+        {
+            if (_gridController != null && _hoveredEffectCells != null)
+            {
+                await _gridController.CellManager.UnMark(_hoveredEffectCells);
+            }
+
+            _hoveredEffectCells = null;
+            _highlightedTargetCell = null;
+        }
+
+        private static async Task ApplySkillTargetHighlight(ICell cell)
+        {
+            var cellComponent = cell as Component;
+            if (cellComponent == null)
+            {
+                return;
+            }
+
+            Transform marker = cellComponent.transform.Find(
+                "Highlighters/MarkAsSkillTarget"
             );
+            var highlighter = marker != null
+                ? marker.GetComponent<RendererHighlighter>()
+                : null;
+
+            if (highlighter != null)
+            {
+                await highlighter.Apply(null);
+            }
         }
 
         private async Task<bool> ExecuteUnitSkill(
@@ -229,143 +357,64 @@ namespace XenoSteel.Combat
             IGridController gridController)
         {
             if (selectedTarget == null ||
-                skill == null)
+                skill == null ||
+                skill.targetType != SkillTargetType.Unit ||
+                gridController == null ||
+                UnitReference == null ||
+                UnitReference.ActionPoints <= 0)
             {
                 return false;
             }
 
             var attackerUnit = UnitReference as Unit;
-            var targetUnit = selectedTarget as Unit;
+            var attackerInitiative = attackerUnit != null
+                ? attackerUnit.GetComponent<XenoSteelInitiative>()
+                : null;
+            var turnResolver =
+                gridController.TurnResolver as XenoSteelTurnResolver;
 
-            if (attackerUnit == null ||
-                targetUnit == null)
+            if (attackerInitiative == null ||
+                attackerInitiative.Stats == null ||
+                turnResolver == null)
             {
                 return false;
             }
 
-            var attackerInitiative =
-                attackerUnit.GetComponent<XenoSteelInitiative>();
+            var affectedTargets = XenoSteelAttackTargeting.GetAffectedTargets(
+                UnitReference,
+                selectedTarget,
+                skill,
+                gridController
+            );
 
-            if (attackerInitiative == null)
+            if (affectedTargets.Count == 0 ||
+                !attackerInitiative.Stats.CanConsumeEN(skill.energyCost) ||
+                !attackerInitiative.Stats.ConsumeEN(skill.energyCost))
             {
                 return false;
             }
 
-            int energyCost = skill.energyCost;
-
-            if (!attackerInitiative.Stats.CanConsumeEN(energyCost))
+            foreach (IUnit target in affectedTargets)
             {
-                return false;
-            }
-
-            // ----------------------------------------
-            // 攻撃形状による対象取得
-            // ----------------------------------------
-
-            var affectedTargets =
-                XenoSteelAttackTargeting.GetAffectedTargets(
-                    UnitReference,
-                    selectedTarget,
-                    skill,
-                    gridController
-                );
-
-            // ----------------------------------------
-            // areaによる追加対象取得
-            // ----------------------------------------
-
-            var areaTargets = new List<IUnit>();
-
-            if (skill.area <= 0)
-            {
-                areaTargets.AddRange(affectedTargets);
-            }
-            else
-            {
-                var enemyUnits =
-                    gridController.UnitManager.GetEnemyUnits(
-                        UnitReference.PlayerNumber
-                    );
-
-                foreach (var target in affectedTargets)
-                {
-                    if (target == null ||
-                        target.CurrentCell == null)
-                    {
-                        continue;
-                    }
-
-                    foreach (var enemy in enemyUnits)
-                    {
-                        if (enemy == null ||
-                            enemy.CurrentCell == null)
-                        {
-                            continue;
-                        }
-
-                        int distance =
-                            enemy.CurrentCell.GetDistance(
-                                target.CurrentCell
-                            );
-
-                        if (distance <= skill.area &&
-                            !areaTargets.Contains(enemy))
-                        {
-                            areaTargets.Add(enemy);
-                        }
-                    }
-                }
-            }
-
-            if (areaTargets.Count == 0)
-            {
-                return false;
-            }
-
-            // ----------------------------------------
-            // 実際の攻撃
-            // ----------------------------------------
-
-            foreach (var target in areaTargets)
-            {
-                var targetUnitInArea = target as Unit;
-
-                if (targetUnitInArea == null)
+                var targetUnit = target as Unit;
+                if (targetUnit == null || targetUnit.Health <= 0)
                 {
                     continue;
                 }
 
                 var targetInitiative =
-                    targetUnitInArea.GetComponent<XenoSteelInitiative>();
-
-                if (targetInitiative == null)
+                    targetUnit.GetComponent<XenoSteelInitiative>();
+                if (targetInitiative == null || targetInitiative.Stats == null)
                 {
                     continue;
                 }
 
-                Debug.Log(
-                    $"Area Target: {targetUnitInArea.name}"
-                );
-
-                // 戦闘演出
                 if (attackPresentation != null)
                 {
                     await attackPresentation.PlayAttackPresentation(
                         skill.presentation
                     );
                 }
-
-                var turnResolver =
-                    gridController.TurnResolver as XenoSteelTurnResolver;
-
-                if (turnResolver == null)
-                {
-                    return false;
-                }
-
-                // ----------------------------------------
-                // AttackCommandを先に実行
-                // ----------------------------------------
 
                 await UnitReference.HumanExecuteAbility(
                     new XenoSteelAttackCommand(
@@ -375,11 +424,8 @@ namespace XenoSteel.Combat
                     gridController
                 );
 
-                // ----------------------------------------
-                // AttackCommand完了後にEffect実行
-                // ----------------------------------------
-
-                var effectContext =
+                ExecuteEffects(
+                    skill,
                     new XenoSteelEffectContext(
                         UnitReference,
                         target,
@@ -388,323 +434,186 @@ namespace XenoSteel.Combat
                         turnResolver,
                         informationManager,
                         turnResolver.CurrentRound
-                    );
-
-                if (skill.effects != null)
-                {
-                    foreach (var effect in skill.effects)
-                    {
-                        if (effect == null)
-                        {
-                            continue;
-                        }
-
-                        effect.Execute(effectContext);
-                    }
-                }
+                    )
+                );
             }
 
-            // ----------------------------------------
-            // EN消費
-            // ----------------------------------------
+            gridController.EndTurn();
+            return true;
+        }
 
-            if (!attackerInitiative.Stats.ConsumeEN(energyCost))
+        private async Task<bool> ExecuteCellSkill(
+            ICell targetCell,
+            SkillData skill,
+            IGridController gridController)
+        {
+            if (skill == null ||
+                skill.targetType != SkillTargetType.Cell ||
+                gridController == null ||
+                UnitReference == null ||
+                UnitReference.ActionPoints <= 0 ||
+                skill.targetMode != TargetMode.AllInRange ||
+                targetCell == null ||
+                XenoSteelAttackTargeting.IsObstacleCell(targetCell) ||
+                !XenoSteelAttackTargeting.IsCellInRange(
+                    UnitReference.CurrentCell,
+                    targetCell,
+                    skill
+                ))
             {
                 return false;
             }
 
-            Debug.Log(
-                $"EN consumed: {energyCost}, " +
-                $"EN after attack: {attackerInitiative.Stats.EN}"
+            var context = CreateEffectContext(null, targetCell, gridController);
+            if (context == null || !TryConsumeSkillEnergy(skill))
+            {
+                return false;
+            }
+
+            var affectedCells = new HashSet<ICell>(
+                XenoSteelAttackTargeting.GetCellTargetRangeCells(
+                    targetCell,
+                    skill,
+                    gridController
+                )
             );
+            var affectedUnits = new List<IUnit>();
+            foreach (var enemy in gridController.UnitManager.GetEnemyUnits(
+                         UnitReference.PlayerNumber))
+            {
+                if (enemy != null &&
+                    enemy.CurrentCell != null &&
+                    affectedCells.Contains(enemy.CurrentCell))
+                {
+                    affectedUnits.Add(enemy);
+                }
+            }
 
-            // ----------------------------------------
-            // 攻撃スキル完了
-            // ----------------------------------------
+            if (affectedUnits.Count == 0)
+            {
+                ExecuteEffects(skill, context);
+            }
+            else
+            {
+                foreach (var affectedUnit in affectedUnits)
+                {
+                    ExecuteEffects(
+                        skill,
+                        CreateEffectContext(
+                            affectedUnit,
+                            targetCell,
+                            gridController
+                        )
+                    );
+                }
+            }
 
+            await UnitReference.HumanExecuteAbility(
+                new XenoSteelCellSkillCommand((int)UnitReference.ActionPoints),
+                gridController
+            );
             gridController.EndTurn();
-
             return true;
+        }
+
+        public async void ConfirmCurrentSkill()
+        {
+            SkillData skill = _currentSkill;
+            if (skill == null ||
+                skill.targetType != SkillTargetType.None ||
+                UnitReference == null ||
+                UnitReference.ActionPoints <= 0)
+            {
+                return;
+            }
+
+            var context = CreateEffectContext(null, null, _gridController);
+            if (context == null || !TryConsumeSkillEnergy(skill))
+            {
+                return;
+            }
+
+            ExecuteEffects(skill, context);
+            await UnitReference.HumanExecuteAbility(
+                new XenoSteelCellSkillCommand((int)UnitReference.ActionPoints),
+                _gridController
+            );
+            _gridController.EndTurn();
+        }
+
+        private XenoSteelEffectContext CreateEffectContext(
+            IUnit target,
+            ICell targetCell,
+            IGridController gridController)
+        {
+            var turnResolver =
+                gridController != null
+                    ? gridController.TurnResolver as XenoSteelTurnResolver
+                    : null;
+
+            if (UnitReference == null || turnResolver == null)
+            {
+                return null;
+            }
+
+            return new XenoSteelEffectContext(
+                UnitReference,
+                target,
+                targetCell,
+                gridController,
+                turnResolver,
+                informationManager,
+                turnResolver.CurrentRound
+            );
+        }
+
+        private bool TryConsumeSkillEnergy(SkillData skill)
+        {
+            var attackerUnit = UnitReference as Unit;
+            var initiative = attackerUnit != null
+                ? attackerUnit.GetComponent<XenoSteelInitiative>()
+                : null;
+
+            return skill != null &&
+                   initiative != null &&
+                   initiative.Stats != null &&
+                   initiative.Stats.CanConsumeEN(skill.energyCost) &&
+                   initiative.Stats.ConsumeEN(skill.energyCost);
+        }
+
+        private static void ExecuteEffects(
+            SkillData skill,
+            XenoSteelEffectContext context)
+        {
+            if (skill.effects == null)
+            {
+                return;
+            }
+
+            foreach (var effect in skill.effects)
+            {
+                effect?.Execute(context);
+            }
         }
 
         public async Task<bool> ExecuteAISkill(
             SkillData skill,
-            IUnit target,
+            IUnit selectedTarget,
             IGridController gridController)
         {
             if (skill == null ||
-                target == null)
-            {
-                return false;
-            }
-
-            if (skill.targetType != SkillTargetType.Unit)
-            {
-                return false;
-            }
-
-            if (UnitReference.ActionPoints <= 0)
+                skill.targetType != SkillTargetType.Unit ||
+                selectedTarget == null)
             {
                 return false;
             }
 
             _currentSkill = skill;
-
             return await ExecuteUnitSkill(
-                target,
+                selectedTarget,
                 skill,
                 gridController
             );
-        }
-
-        public override async void OnCellClicked(
-            ICell cell,
-            IGridController gridController)
-        {
-            if (_currentSkill == null ||
-                _currentSkill.targetType != SkillTargetType.Cell)
-            {
-                return;
-            }
-
-            if (_cellsInRange == null ||
-                !_cellsInRange.Contains(cell))
-            {
-                return;
-            }
-
-            if (UnitReference.ActionPoints <= 0)
-            {
-                return;
-            }
-
-            XenoSteelTurnResolver turnResolver =
-                FindFirstObjectByType<XenoSteelTurnResolver>();
-
-            XenoSteelEffectContext context =
-                new XenoSteelEffectContext(
-                    UnitReference,
-                    null,
-                    cell,
-                    gridController,
-                    turnResolver,
-                    informationManager,
-                    turnResolver.CurrentRound
-                );
-
-            foreach (var effect in _currentSkill.effects)
-            {
-                if (effect == null)
-                {
-                    continue;
-                }
-
-                effect.Execute(context);
-            }
-
-            // EN消費
-            var attackerUnit = UnitReference as Unit;
-            if (attackerUnit == null)
-            {
-                return;
-            }
-
-            var initiative =
-                attackerUnit.GetComponent<XenoSteelInitiative>();
-
-            if (initiative != null)
-            {
-                initiative.Stats.ConsumeEN(_currentSkill.energyCost);
-            }
-
-            // AP消費
-            await UnitReference.HumanExecuteAbility(
-                new XenoSteelCellSkillCommand(
-                    (int)UnitReference.ActionPoints),
-                gridController);
-
-            // ターン終了
-            gridController.EndTurn();
-        }
-
-        private int _unitPlayerNumber()
-        {
-            return UnitReference.PlayerNumber;
-        }
-
-        private async void ExecuteNoTargetSkill(
-            IGridController gridController)
-        {
-            if (_currentSkill == null)
-            {
-                return;
-            }
-
-            if (UnitReference.ActionPoints <= 0)
-            {
-                return;
-            }
-
-            var attackerUnit = UnitReference as Unit;
-
-            if (attackerUnit == null)
-            {
-                return;
-            }
-
-            var attackerInitiative =
-                attackerUnit.GetComponent<XenoSteelInitiative>();
-
-            if (attackerInitiative == null)
-            {
-                return;
-            }
-
-            var stats = attackerInitiative.Stats;
-
-            int energyCost =
-                _currentSkill.energyCost;
-
-            if (!stats.CanConsumeEN(energyCost))
-            {
-                Debug.Log(
-                    $"EN不足: Skill={_currentSkill.skillName}, " +
-                    $"必要EN={energyCost}, " +
-                    $"現在EN={stats.EN}");
-                return;
-            }
-
-            var turnResolver =
-                gridController.TurnResolver as XenoSteelTurnResolver;
-
-            if (turnResolver == null)
-            {
-                return;
-            }
-
-            var effectContext =
-                new XenoSteelEffectContext(
-                    UnitReference,
-                    null,
-                    null,
-                    gridController,
-                    turnResolver,
-                    informationManager,
-                    turnResolver.CurrentRound
-                );
-
-            if (_currentSkill.effects != null)
-            {
-                foreach (var effect in _currentSkill.effects)
-                {
-                    if (effect == null)
-                        continue;
-
-                    effect.Execute(effectContext);
-                }
-            }
-
-            if (stats.ConsumeEN(energyCost))
-            {
-                Debug.Log(
-                    $"EN consumed: {energyCost}, " +
-                    $"EN after skill: {stats.EN}");
-            }
-
-            await UnitReference.HumanExecuteAbility(
-                new XenoSteelCellSkillCommand(
-                    (int)UnitReference.ActionPoints),
-                gridController);
-
-            // AP消費
-            await UnitReference.HumanExecuteAbility(
-                new XenoSteelCellSkillCommand(
-                    (int)UnitReference.ActionPoints),
-                gridController);
-
-            // ターン終了
-            gridController.EndTurn();
-        }
-
-        public void ExecuteCurrentSkill()
-        {
-            if (_currentSkill == null)
-            {
-                return;
-            }
-
-            if (_currentSkill.targetType != SkillTargetType.None)
-            {
-                return;
-            }
-
-            ExecuteNoTargetSkill(_gridController);
-        }
-
-        private void DisplayCellTargets(IGridController gridController)
-        {
-            if (_currentSkill == null || UnitReference.CurrentCell == null)
-            {
-                return;
-            }
-
-            _cellsInRange = new HashSet<ICell>(
-                gridController.CellManager.GetCells()
-                    .Where(cell =>
-                        cell.GetDistance(UnitReference.CurrentCell) <= _currentSkill.range)
-            );
-
-            gridController.CellManager.MarkAsReachable(_cellsInRange);
-        }
-
-        public override void OnCellHighlighted(
-            ICell cell,
-            IGridController gridController)
-        {
-            if (_currentSkill == null ||
-                _currentSkill.targetType != SkillTargetType.Cell ||
-                _cellsInRange == null)
-            {
-                return;
-            }
-
-            if (!_cellsInRange.Contains(cell))
-            {
-                return;
-            }
-
-            _highlightedCell = cell;
-
-            gridController.CellManager.MarkAsPath(
-                new[] { cell },
-                UnitReference.CurrentCell
-            );
-        }
-
-        public override void OnCellDehighlighted(
-            ICell cell,
-            IGridController gridController)
-        {
-            if (_currentSkill == null ||
-                _currentSkill.targetType != SkillTargetType.Cell)
-            {
-                return;
-            }
-
-            if (_highlightedCell != cell)
-            {
-                return;
-            }
-
-            gridController.CellManager.UnMark(cell);
-
-            if (_cellsInRange != null &&
-                _cellsInRange.Contains(cell))
-            {
-                gridController.CellManager.MarkAsReachable(cell);
-            }
-
-            _highlightedCell = null;
         }
     }
 }

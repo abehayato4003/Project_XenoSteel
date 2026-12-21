@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitName: ASTER
   hp: 1000
-  en: 1000
+  en: 500
   armor: 100
   mobility: 100
   movement: 5
@@ -25,9 +25,9 @@ MonoBehaviour:
   skills:
   - {fileID: 11400000, guid: d6d91781a1ae86c4e833ee1d982eb0c0, type: 2}
   - {fileID: 11400000, guid: 60e89a72f65c24142b78a25c85dacf5b, type: 2}
+  - {fileID: 11400000, guid: e4a5e56e3f306b546a99d19030a07657, type: 2}
   - {fileID: 0}
-  - {fileID: 0}
-  visionRange: 5
-  radarRange: 10
+  visionRange: 15
+  radarRange: 0
   radarAccuracy: 5
   stealth: 1

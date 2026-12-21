@@ -25,8 +25,7 @@ namespace XenoSteel.AI
 {
     /// <summary>
     /// XenoSteel用のAI移動処理。
-    /// 敵軍情報をもとに、AI Personalityの設定から
-    /// 移動先を評価して決定する。
+    /// 敵軍情報とPilotのAI Typeをもとに移動先を決定する。
     /// </summary>
     public class XenoSteelAIMoveActionNode : ITreeNode
     {
@@ -76,12 +75,10 @@ namespace XenoSteel.AI
 
             var pilot = initiative.UnitData.pilot;
 
-            if (pilot == null || pilot.aiPersonality == null)
+            if (pilot != null && pilot.aiType == XenoSteelAIType.Sniper)
             {
                 return Task.FromResult(false);
             }
-
-            var personality = pilot.aiPersonality;
 
             var informationManager =
                 UnityEngine.Object.FindFirstObjectByType<
@@ -93,8 +90,10 @@ namespace XenoSteel.AI
             }
 
             var knownPlayers = informationManager
-                .GetAllInformations()
-                .Where(pair => pair.Value != null)
+                .GetLatestTargetPackets()
+                .Where(packet =>
+                    packet != null &&
+                    packet.Information != null)
                 .ToList();
 
             if (!knownPlayers.Any())
@@ -174,52 +173,14 @@ namespace XenoSteel.AI
                             candidate.Cell.GridCoordinates.y
                         );
 
-                        float score = 0f;
-
-                        // ------------------------------------------
-                        // reconImportance
-                        //
-                        // 敵軍がまだ観測していないセルを優先する。
-                        // ------------------------------------------
-
+                        float score = candidate.Path.Count;
                         bool isUnobserved =
                             !informationManager.IsObserved(position);
-
-                        if (isUnobserved)
+                        if (pilot != null &&
+                            pilot.aiType == XenoSteelAIType.Recon &&
+                            isUnobserved)
                         {
-                            score +=
-                                100f *
-                                personality.reconImportance;
-                        }
-
-                        // ------------------------------------------
-                        // aggression
-                        //
-                        // より遠くまで移動することを好む。
-                        // ------------------------------------------
-
-                        score +=
-                            candidate.Path.Count *
-                            personality.aggression;
-
-                        // ------------------------------------------
-                        // coverAttachment
-                        //
-                        // 敵が分からない場合でも、
-                        // 障害物の近くにいることを好む。
-                        // ------------------------------------------
-
-                        int coverDistance =
-                            GetNearestObstacleDistance(
-                                candidate.Cell,
-                                _gridController.CellManager.GetCells());
-
-                        if (coverDistance >= 0)
-                        {
-                            score +=
-                                (1f / (coverDistance + 1f)) *
-                                30f *
-                                personality.coverAttachment;
+                            score += 100f;
                         }
 
                         return new
@@ -259,26 +220,26 @@ namespace XenoSteel.AI
                 return searchTcs.Task;
             }
 
-            // 敵軍情報のLastKnownCell(Vector2Int)を
-            // 実際のマップ上のICellへ変換する。
-            var knownPlayerCells = knownPlayers
-                .Select(pair => new
-                {
-                    Information = pair.Value,
-
-                    Cell = _gridController.CellManager
-                        .GetCells()
-                        .FirstOrDefault(cell =>
-                            cell != null &&
-                            cell.GridCoordinates.x ==
-                                pair.Value.LastKnownCell.x &&
-                            cell.GridCoordinates.y ==
-                                pair.Value.LastKnownCell.y)
-                })
-                .Where(x => x.Cell != null)
+            var mapCells = _gridController.CellManager
+                .GetCells()
+                .Where(cell => cell != null)
                 .ToList();
 
-            if (!knownPlayerCells.Any())
+            // Visualは確認したセルを使い、RadarはLastKnownCellではなく
+            // Managerに保持した概略領域のマップセルを使う。
+            var knownPlayerTargets = knownPlayers
+                .Select(packet => new
+                {
+                    Information = packet.Information,
+                    Cells = GetInformationCells(
+                        packet.Information,
+                        mapCells
+                    )
+                })
+                .Where(x => x.Cells.Count > 0)
+                .ToList();
+
+            if (!knownPlayerTargets.Any())
             {
                 return Task.FromResult(false);
             }
@@ -288,29 +249,42 @@ namespace XenoSteel.AI
             // --------------------------------------------------
             //
             // Visual:
-            //   常に100%の情報として扱う。
+            //   確認済みの対象セルを正確な位置情報として扱う。
             //
-            // Radar:
-            //   obedienceによって重みを変更する。
+            // Radarは領域までの距離と精度で評価する。
             //
-            // obedience = 0
-            //   Radar情報を無視する。
-            //
-            var targetCandidates = knownPlayerCells
+            var targetCandidates = knownPlayerTargets
                 .Where(info =>
                     info.Information.Source ==
                     XenoSteelInformationSource.Visual ||
-                    personality.obedience > 0f)
+                    (info.Information.Source ==
+                         XenoSteelInformationSource.Radar &&
+                     info.Information.RadarArea != null &&
+                     info.Information.InformationPrecision > 0))
                 .Select(info =>
                 {
-                    float informationWeight =
+                    bool isVisual =
                         info.Information.Source ==
-                        XenoSteelInformationSource.Visual
-                            ? 1f
-                            : personality.obedience;
+                        XenoSteelInformationSource.Visual;
+                    float informationWeight;
+                    if (isVisual)
+                    {
+                        informationWeight =
+                            info.Information.State ==
+                            XenoSteelEnemyInformationState.Confirmed
+                                ? 1f
+                                : 0.5f;
+                    }
+                    else
+                    {
+                        informationWeight =
+                            info.Information.InformationPrecision / 5f;
+                    }
 
-                    float distance =
-                        _unit.CurrentCell.GetDistance(info.Cell);
+                    int distance = GetDistanceToCells(
+                        _unit.CurrentCell,
+                        info.Cells
+                    );
 
                     float targetScore =
                         (1f / (distance + 1f)) *
@@ -319,7 +293,7 @@ namespace XenoSteel.AI
                     return new
                     {
                         Information = info.Information,
-                        Cell = info.Cell,
+                        Cells = info.Cells,
                         Score = targetScore
                     };
                 })
@@ -327,8 +301,6 @@ namespace XenoSteel.AI
                 .OrderByDescending(target => target.Score)
                 .ToList();
 
-            // obedience = 0 でRadarしかない場合、
-            // AIはPlayerを認識していないものとして扱う。
             if (!targetCandidates.Any())
             {
                 return Task.FromResult(false);
@@ -424,11 +396,8 @@ namespace XenoSteel.AI
             // 5. 「その場に留まる」も候補にする
             // --------------------------------------------------
             //
-            // reconImportanceが高いAIは、
-            // Radar情報しかない場合に移動せず警戒する
-            // 判断を後のSprintで可能にする。
-            //
-            // 現段階では警戒Effect自体はまだ実装しない。
+            // 留まる判断も候補として評価する。
+            // これは警戒状態を付与する処理ではない。
             //
 
             var allCandidates =
@@ -447,7 +416,7 @@ namespace XenoSteel.AI
             });
 
             // --------------------------------------------------
-            // 6. Personalityによる移動先評価
+            // 6. AI Typeに応じた移動先評価
             // --------------------------------------------------
 
             var scoredCandidates = allCandidates
@@ -455,87 +424,37 @@ namespace XenoSteel.AI
                 {
                     float score = 0f;
 
-                    int distance =
-                        candidate.Cell.GetDistance(
-                            selectedTarget.Cell);
+                    int distance = GetDistanceToCells(
+                        candidate.Cell,
+                        selectedTarget.Cells
+                    );
 
-                    bool inAttackRange =
-                        distance <= maxRange;
+                    bool hasConfirmedVisualPosition =
+                        selectedTarget.Information.Source ==
+                            XenoSteelInformationSource.Visual &&
+                        selectedTarget.Information.State ==
+                            XenoSteelEnemyInformationState.Confirmed;
 
                     bool isStaying =
                         candidate.Cell.Equals(
                             _unit.CurrentCell);
+                    int currentDistance = GetDistanceToCells(
+                        _unit.CurrentCell,
+                        selectedTarget.Cells
+                    );
+                    bool shouldHoldPosition =
+                        hasConfirmedVisualPosition &&
+                        currentDistance <= maxRange;
 
-                    // ------------------------------------------
-                    // aggression
-                    //
-                    // ターゲットへ近づくほど高評価。
-                    // 距離0を100点として、1マス遠ざかるごとに10点減少。
-                    // ------------------------------------------
-
-                    float baseApproachScore =
-                        (100f - (distance * 10f)) *
-                        personality.aggression;
-
-                    score += baseApproachScore;
-
-                    // ------------------------------------------
-                    // cowardice
-                    // ------------------------------------------
-
-                    if (inAttackRange &&
-                        !isStaying)
+                    if (shouldHoldPosition)
                     {
-                        score -=
-                            50f *
-                            personality.cowardice;
+                        score = isStaying ? 10000f : -10000f;
                     }
-
-                    // ------------------------------------------
-                    // reconImportance
-                    //
-                    // Radar情報しかない場合、
-                    // 「その場に留まる」ことを評価する。
-                    // ------------------------------------------
-
-                    bool informationIsUncertain =
-                        selectedTarget.Information.Source ==
-                            XenoSteelInformationSource.Radar ||
-                        selectedTarget.Information.State ==
-                            XenoSteelEnemyInformationState.LastKnown;
-
-                    if (informationIsUncertain &&
-                        isStaying)
+                    else
                     {
-                        score +=
-                            30f *
-                            personality.reconImportance;
-                    }
-
-                    // ------------------------------------------
-                    // Visual
-                    // ------------------------------------------
-
-                    if (selectedTarget.Information.Source ==
-                        XenoSteelInformationSource.Visual)
-                    {
-                        score += 1f;
-                    }
-
-                    // ------------------------------------------
-                    // coverAttachment
-                    // ------------------------------------------
-
-                    bool hasCover =
-                        HasCoverBetween(
-                            candidate.Cell,
-                            selectedTarget.Cell);
-
-                    if (hasCover)
-                    {
-                        score +=
-                            30f *
-                            personality.coverAttachment;
+                        int distanceReduced = currentDistance - distance;
+                        score = distanceReduced * 100f +
+                            (isStaying ? 0f : candidate.Path.Count * 0.01f);
                     }
 
                     return new
@@ -610,91 +529,72 @@ namespace XenoSteel.AI
             return tcs.Task;
         }
 
-        private bool HasCoverBetween(
-            ICell candidateCell,
-            ICell targetCell)
+        private static List<ICell> GetInformationCells(
+            XenoSteelEnemyInformation information,
+            IEnumerable<ICell> mapCells)
         {
-            if (candidateCell == null ||
-                targetCell == null)
+            if (information == null || mapCells == null)
             {
-                return false;
+                return new List<ICell>();
             }
 
-            int x1 = candidateCell.GridCoordinates.x;
-            int y1 = candidateCell.GridCoordinates.y;
-
-            int x2 = targetCell.GridCoordinates.x;
-            int y2 = targetCell.GridCoordinates.y;
-
-            int dx = x2 - x1;
-            int dy = y2 - y1;
-
-            // 水平・垂直方向のみ判定
-            if (dx != 0 && dy != 0)
+            if (information.Source == XenoSteelInformationSource.Radar)
             {
-                return false;
-            }
-
-            int stepX = dx == 0 ? 0 : dx > 0 ? 1 : -1;
-            int stepY = dy == 0 ? 0 : dy > 0 ? 1 : -1;
-
-            int x = x1 + stepX;
-            int y = y1 + stepY;
-
-            while (x != x2 || y != y2)
-            {
-                ICell cell =
-                    _gridController.CellManager
-                        .GetCells()
-                        .FirstOrDefault(c =>
-                            c != null &&
-                            c.GridCoordinates.x == x &&
-                            c.GridCoordinates.y == y);
-
-                if (cell != null && cell.IsTaken)
+                if (information.RadarArea == null)
                 {
-                    return true;
+                    return new List<ICell>();
                 }
 
-                x += stepX;
-                y += stepY;
+                return mapCells
+                    .Where(cell => information.RadarArea.Contains(
+                        new Vector2Int(
+                            cell.GridCoordinates.x,
+                            cell.GridCoordinates.y
+                        )
+                    ))
+                    .ToList();
             }
 
-            return false;
+            if (information.Source != XenoSteelInformationSource.Visual)
+            {
+                return new List<ICell>();
+            }
+
+            ICell knownCell = mapCells.FirstOrDefault(cell =>
+                cell.GridCoordinates.x == information.LastKnownCell.x &&
+                cell.GridCoordinates.y == information.LastKnownCell.y);
+
+            return knownCell != null
+                ? new List<ICell> { knownCell }
+                : new List<ICell>();
         }
 
-        private int GetNearestObstacleDistance(
-            ICell candidateCell,
-            IEnumerable<ICell> cells)
+        private static int GetDistanceToCells(
+            ICell origin,
+            IEnumerable<ICell> targetCells)
         {
-            if (candidateCell == null ||
-                cells == null)
+            if (origin == null || targetCells == null)
             {
-                return -1;
+                return int.MaxValue;
             }
 
             int minimumDistance = int.MaxValue;
-
-            foreach (ICell cell in cells)
+            foreach (ICell targetCell in targetCells)
             {
-                if (cell == null ||
-                    !cell.IsTaken)
+                if (targetCell == null)
                 {
                     continue;
                 }
 
-                int distance =
-                    candidateCell.GetDistance(cell);
-
+                int distance = origin.GetDistance(targetCell);
                 if (distance < minimumDistance)
                 {
                     minimumDistance = distance;
                 }
             }
 
-            return minimumDistance == int.MaxValue
-                ? -1
-                : minimumDistance;
+            return minimumDistance;
         }
+
     }
 }

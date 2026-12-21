@@ -200,6 +200,8 @@ namespace XenoSteel.Information
 
             HashSet<Vector2Int> playerVisibleCells =
                 new HashSet<Vector2Int>();
+            HashSet<IUnit> enemyVisiblePlayers =
+                new HashSet<IUnit>();
 
             foreach (IUnit unit in turnResolver.TurnOrder)
             {
@@ -252,12 +254,41 @@ namespace XenoSteel.Information
                 }
                 else
                 {
+                    foreach (ICell visibleCell in visibleCells)
+                    {
+                        if (visibleCell?.CurrentUnits == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (IUnit targetUnit in visibleCell.CurrentUnits)
+                        {
+                            if (targetUnit != null &&
+                                targetUnit.PlayerNumber == 0)
+                            {
+                                enemyVisiblePlayers.Add(targetUnit);
+                            }
+                        }
+                    }
+
                     UpdatePlayerRecognition(
                         unit,
                         visibleCells,
                         turnResolver
                     );
                 }
+            }
+
+            XenoSteelEnemyInformationManager enemyInformationManager =
+                Object.FindFirstObjectByType<
+                    XenoSteelEnemyInformationManager>();
+
+            if (enemyInformationManager != null)
+            {
+                enemyInformationManager
+                    .MarkUnseenVisualInformationsLastKnown(
+                        enemyVisiblePlayers
+                    );
             }
 
             if (turnResolver.CurrentIndex >= 0 &&
@@ -486,6 +517,7 @@ namespace XenoSteel.Information
                     );
 
                     informationManager.ConfirmPlayer(
+                        currentUnit,
                         targetUnit,
                         XenoSteelInformationSource.Visual,
                         cellPosition,

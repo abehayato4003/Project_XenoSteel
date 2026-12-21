@@ -8,6 +8,7 @@ using TurnBasedStrategyFramework.Common.Units;
 
 using XenoSteel.Combat;
 using XenoSteel.Core;
+using XenoSteel.Information;
 using XenoSteel.Units;
 
 using UnityEngine;
@@ -16,6 +17,8 @@ namespace XenoSteel.AI
 {
     public class XenoSteelAIAttackActionNode : ITreeNode
     {
+        private const float AlternativeSkillSelectionChance = 0.3f;
+
         private readonly IUnit _unit;
         private readonly IGridController _gridController;
 
@@ -69,10 +72,29 @@ namespace XenoSteel.AI
                 return false;
             }
 
+            var enemyInformationManager =
+                UnityEngine.Object.FindFirstObjectByType<
+                    XenoSteelEnemyInformationManager>();
+
+            if (enemyInformationManager == null)
+            {
+                return false;
+            }
+
             var enemyUnits =
                 _gridController.UnitManager.GetEnemyUnits(
                     _unit.PlayerNumber
-                );
+                )
+                .Where(target => HasCurrentVisualInformation(
+                    enemyInformationManager,
+                    target
+                ))
+                .ToList();
+
+            if (enemyUnits.Count == 0)
+            {
+                return false;
+            }
 
             var candidates =
                 new List<AttackCandidate>();
@@ -88,7 +110,6 @@ namespace XenoSteel.AI
                     continue;
                 }
 
-                // Unit対象以外はこの攻撃AIでは扱わない
                 if (skill.targetType != SkillTargetType.Unit)
                 {
                     continue;
@@ -102,14 +123,14 @@ namespace XenoSteel.AI
                 }
 
                 // DamageEffectを取得
-                var damageEffect =
+                var damageEffects =
                     skill.effects?
                         .OfType<XenoSteelDamageEffect>()
-                        .FirstOrDefault();
+                        .ToList();
 
                 // ダメージを与えないSkillは
                 // このAttackActionNodeでは使用しない
-                if (damageEffect == null)
+                if (damageEffects == null || damageEffects.Count == 0)
                 {
                     continue;
                 }
@@ -123,6 +144,11 @@ namespace XenoSteel.AI
                             _gridController
                         );
 
+                var evaluatedLineDirections =
+                    new HashSet<Vector2Int>();
+
+                bool evaluatedCircleAllInRange = false;
+
                 foreach (var target in attackableTargets)
                 {
                     if (target == null)
@@ -133,6 +159,35 @@ namespace XenoSteel.AI
                     if (!enemyUnits.Contains(target))
                     {
                         continue;
+                    }
+
+                    if (skill.targetMode == TargetMode.AllInRange &&
+                        skill.rangeShape == RangeShape.Circle)
+                    {
+                        if (evaluatedCircleAllInRange)
+                        {
+                            continue;
+                        }
+
+                        evaluatedCircleAllInRange = true;
+                    }
+                    else if (skill.targetMode == TargetMode.AllInRange &&
+                             skill.rangeShape == RangeShape.Line)
+                    {
+                        int dx = target.CurrentCell.GridCoordinates.x -
+                                 _unit.CurrentCell.GridCoordinates.x;
+                        int dy = target.CurrentCell.GridCoordinates.y -
+                                 _unit.CurrentCell.GridCoordinates.y;
+
+                        Vector2Int direction =
+                            Mathf.Abs(dx) >= Mathf.Abs(dy)
+                                ? new Vector2Int(dx > 0 ? 1 : -1, 0)
+                                : new Vector2Int(0, dy > 0 ? 1 : -1);
+
+                        if (!evaluatedLineDirections.Add(direction))
+                        {
+                            continue;
+                        }
                     }
 
                     var targetUnit =
@@ -153,12 +208,53 @@ namespace XenoSteel.AI
                         continue;
                     }
 
-                    int damage =
-                        XenoSteelDamageCalculator.CalculateDamage(
-                            initiative.Stats,
-                            damageEffect.power,
-                            targetInitiative.Stats
+                    var affectedTargets =
+                        XenoSteelAttackTargeting.GetAffectedTargets(
+                            _unit,
+                            target,
+                            skill,
+                            _gridController
                         );
+
+                    int damage = 0;
+
+                    foreach (var affectedTarget in affectedTargets)
+                    {
+                        // 範囲内にいるが共有情報で現在位置を確認できていない
+                        // ユニットは、AIの予測ダメージに含めない。
+                        if (!enemyUnits.Contains(affectedTarget))
+                        {
+                            continue;
+                        }
+
+                        var affectedUnit =
+                            affectedTarget as TurnBasedStrategyFramework
+                                .Unity.Units.Unit;
+
+                        if (affectedUnit == null)
+                        {
+                            continue;
+                        }
+
+                        var affectedInitiative =
+                            affectedUnit.GetComponent<XenoSteelInitiative>();
+
+                        if (affectedInitiative == null ||
+                            affectedInitiative.Stats == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (var damageEffect in damageEffects)
+                        {
+                            damage +=
+                                XenoSteelDamageCalculator.CalculateDamage(
+                                    initiative.Stats,
+                                    damageEffect.power,
+                                    affectedInitiative.Stats
+                                );
+                        }
+                    }
 
                     candidates.Add(
                         new AttackCandidate
@@ -178,73 +274,34 @@ namespace XenoSteel.AI
             }
 
             // ----------------------------------------
-            // ダメージ順に並べる
+            // Skillごとに最も有効な対象候補を残す。
             // ----------------------------------------
 
-            candidates = candidates
+            var bestCandidatePerSkill = candidates
+                .GroupBy(candidate => candidate.Skill)
+                .Select(group => group
+                    .OrderByDescending(candidate => candidate.Damage)
+                    .First())
                 .OrderByDescending(candidate => candidate.Damage)
                 .ToList();
 
             // ----------------------------------------
-            // 上位候補からランダム選択
-            //
-            // 1候補 : 100%
-            // 2候補 : 60 / 40
-            // 3候補以上 : 60 / 30 / 10
+            // 通常は予測ダメージが最大のSkillを選ぶ。
+            // 別Skillの候補がある場合、30%で最良以外から均等に選ぶ。
             // ----------------------------------------
 
-            int candidateCount =
-                Mathf.Min(3, candidates.Count);
+            AttackCandidate selectedCandidate = bestCandidatePerSkill[0];
+            bool selectedAlternativeSkill = false;
 
-            AttackCandidate selectedCandidate;
-
-            if (candidateCount == 1)
+            if (bestCandidatePerSkill.Count > 1 &&
+                Random.value < AlternativeSkillSelectionChance)
             {
-                selectedCandidate = candidates[0];
-            }
-            else
-            {
-                float[] weights;
-
-                if (candidateCount == 2)
-                {
-                    weights = new float[]
-                    {
-                        0.60f,
-                        0.40f
-                    };
-                }
-                else
-                {
-                    weights = new float[]
-                    {
-                        0.60f,
-                        0.30f,
-                        0.10f
-                    };
-                }
-
-                float random =
-                    Random.Range(0f, 1f);
-
-                float cumulative = 0f;
-
-                selectedCandidate = candidates[0];
-
-                for (int i = 0;
-                     i < candidateCount;
-                     i++)
-                {
-                    cumulative += weights[i];
-
-                    if (random <= cumulative)
-                    {
-                        selectedCandidate =
-                            candidates[i];
-
-                        break;
-                    }
-                }
+                int alternativeIndex = Random.Range(
+                    1,
+                    bestCandidatePerSkill.Count
+                );
+                selectedCandidate = bestCandidatePerSkill[alternativeIndex];
+                selectedAlternativeSkill = true;
             }
 
             // ----------------------------------------
@@ -255,7 +312,8 @@ namespace XenoSteel.AI
                 $"AI Selected Skill: " +
                 $"{selectedCandidate.Skill.skillName}, " +
                 $"Target={selectedCandidate.Target}, " +
-                $"PredictedDamage={selectedCandidate.Damage}"
+                $"PredictedDamage={selectedCandidate.Damage}, " +
+                $"Selection={(selectedAlternativeSkill ? "Alternative" : "BestEstimate")}"
             );
 
             return await attackAbility.ExecuteAISkill(
@@ -263,6 +321,30 @@ namespace XenoSteel.AI
                 selectedCandidate.Target,
                 _gridController
             );
+        }
+
+        private static bool HasCurrentVisualInformation(
+            XenoSteelEnemyInformationManager informationManager,
+            IUnit target)
+        {
+            if (informationManager == null ||
+                target == null ||
+                target.CurrentCell == null ||
+                !informationManager.TryGetInformation(
+                    target,
+                    out var information
+                ))
+            {
+                return false;
+            }
+
+            return information.Source == XenoSteelInformationSource.Visual &&
+                   information.State ==
+                       XenoSteelEnemyInformationState.Confirmed &&
+                   information.LastKnownCell.x ==
+                       target.CurrentCell.GridCoordinates.x &&
+                   information.LastKnownCell.y ==
+                       target.CurrentCell.GridCoordinates.y;
         }
     }
 }

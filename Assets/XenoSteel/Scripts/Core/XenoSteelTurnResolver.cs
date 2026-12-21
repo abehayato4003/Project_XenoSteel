@@ -36,15 +36,7 @@ namespace XenoSteel.Core
 
             _currentRound = 1;
 
-            XenoSteelInformationManager informationManager =
-                Object.FindFirstObjectByType<XenoSteelInformationManager>();
-
-            if (informationManager != null)
-            {
-                informationManager.RemoveExpiredInformations(
-                    _currentRound
-                );
-            }
+            RemoveExpiredInformation();
 
             CreateTurnOrder(gridController);
 
@@ -141,6 +133,7 @@ namespace XenoSteel.Core
             if (_currentIndex >= _turnOrder.Count)
             {
                 _currentRound++;
+                RemoveExpiredInformation();
 
                 // ラウンド開始時に最新のUnitからTurnOrderを再構築
                 CreateTurnOrder(gridController);
@@ -156,6 +149,7 @@ namespace XenoSteel.Core
                 if (_currentIndex >= _turnOrder.Count)
                 {
                     _currentRound++;
+                    RemoveExpiredInformation();
 
                     CreateTurnOrder(gridController);
 
@@ -184,6 +178,7 @@ namespace XenoSteel.Core
             if (_currentIndex >= _turnOrder.Count)
             {
                 _currentRound++;
+                RemoveExpiredInformation();
 
                 CreateTurnOrder(gridController);
 
@@ -241,9 +236,48 @@ namespace XenoSteel.Core
             }
         }
 
+        private void RemoveExpiredInformation()
+        {
+            XenoSteelInformationManager informationManager =
+                Object.FindFirstObjectByType<XenoSteelInformationManager>();
+
+            if (informationManager != null)
+            {
+                informationManager.RemoveExpiredInformations(
+                    _currentRound
+                );
+            }
+
+            XenoSteelEnemyInformationManager enemyInformationManager =
+                Object.FindFirstObjectByType<XenoSteelEnemyInformationManager>();
+
+            if (enemyInformationManager != null)
+            {
+                enemyInformationManager.RemoveExpiredInformations(
+                    _currentRound
+                );
+            }
+        }
+
 
         private TurnContext CreateTurnContext(GridController gridController)
         {
+            if (_turnOrder == null ||
+                _turnOrder.Count == 0 ||
+                _currentIndex < 0 ||
+                _currentIndex >= _turnOrder.Count ||
+                _turnOrder[_currentIndex] == null)
+            {
+                var fallbackPlayer = gridController.PlayerManager
+                    .GetPlayers()
+                    .FirstOrDefault();
+
+                return new TurnContext(
+                    fallbackPlayer,
+                    new IUnit[0]
+                );
+            }
+
             IUnit unit = _turnOrder[_currentIndex];
 
             XenoUnitStatusUI statusUI =

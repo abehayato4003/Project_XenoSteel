@@ -14,8 +14,42 @@ public class SkillDataEditor : Editor
         DrawPropertiesExcluding(
             serializedObject,
             "m_Script",
-            "effects"
+            "effects",
+            "width",
+            "targetMode",
+            "cellTargetRange"
         );
+
+        SerializedProperty rangeShape =
+            serializedObject.FindProperty("rangeShape");
+
+        if (rangeShape != null &&
+            rangeShape.enumValueIndex == (int)RangeShape.Line)
+        {
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty("width")
+            );
+        }
+
+        SerializedProperty targetType =
+            serializedObject.FindProperty("targetType");
+
+        if (targetType != null &&
+            targetType.enumValueIndex == (int)SkillTargetType.Cell)
+        {
+            serializedObject.FindProperty("targetMode").enumValueIndex =
+                (int)TargetMode.AllInRange;
+            EditorGUILayout.LabelField("対象モード", "AllInRange（セル対象固定）");
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty("cellTargetRange")
+            );
+        }
+        else
+        {
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty("targetMode")
+            );
+        }
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Effects", EditorStyles.boldLabel);

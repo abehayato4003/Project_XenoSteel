@@ -15,7 +15,7 @@ MonoBehaviour:
   unitName: P-As
   hp: 800
   en: 100
-  armor: 100
+  armor: 0
   mobility: 50
   movement: 4
   attack: 30
