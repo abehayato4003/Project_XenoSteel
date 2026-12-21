@@ -25,6 +25,10 @@ namespace XenoSteel.Combat
         {
             unit.ActionPoints -= _actionCost;
 
+            if (!Information.XenoSteelUnitVisibility.CanPresent(unit) ||
+                !Information.XenoSteelUnitVisibility.CanPresent(_target))
+                return;
+
             await Task.WhenAll(
                 controller.UnitManager.MarkAsAttacking(
                     unit,

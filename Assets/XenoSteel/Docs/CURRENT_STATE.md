@@ -9,7 +9,7 @@
 - Skillの対象種別はUnit/Cell/None、攻撃形状はCircle/Line、ユニット対象方式はSingle/AllInRange。Cell対象はAllInRangeのみで、選択セルを中心に`cellTargetRange`を適用する。LineのみWidthを使う。EN検証、対象算出、効果適用がある。
 - 視界セル計算、敵味方の可視化、Fog/Light/Overlay、レーダー探知と精度、敵情報の確認済み/最終位置保持、戦術マップの味方・敵・最終確認マーカー。
 - ステージ選択、StageDataによる次ステージ接続、PlayerPrefsによるステージクリア・解放状態、敵全滅/味方敗北条件と結果処理。
-- 画面上の攻撃演出としてSimpleMotionとAnimatorトリガー再生の経路がある。専用Timeline/大規模な特別演出が完成した状態ではない。
+- マップ上でSimpleMotionまたはAnimatorの攻撃モーションを1発動1回再生する。機体別の差し替え、武器、攻撃・被弾エフェクト、効果音と効果時刻を設定できる。[制作手順と確認項目](COMBAT_PRESENTATION_GUIDE.md)を参照。
 
 # 主要システム構成
 
@@ -26,7 +26,7 @@
 1. BattleシーンでTBSF GridControllerがユニット・セル・Abilityを初期化し、XenoSteelUnitInitializer/XenoSteelInitiativeが機体データ、Stats、移動力を接続する。
 2. TurnResolverが生存ユニットを機動力順に整列し、味方・敵双方の視界とレーダー情報を更新して現在ユニットを設定。ステータス、Skill、レーダー、ターン順UIを更新する。
 3. ユニットは移動、通常のTBSF行動、またはXenoSteel Skill選択を行う。Unit/Cell対象Skillは射程内の有効セルを`MarkAsReachable`で表示する。選択可能セルにカーソルを置くと専用の赤色`MarkAsSkillTarget`を表示し、通常の青いハイライトを維持する。Cell対象ではカーソル位置を中心に`cellTargetRange`も赤く表示する。None対象は確認UIから実行する。
-4. Unit対象はCircle/LineとSingle/AllInRangeで敵を解決する。Cell対象は選択セルを中心とした円形範囲内の敵全員にSkill Effectsを実行する。None対象は対象なしのEffect Contextで実行する。各経路でENを検証・消費し、APを処理してターンを終了する。
+4. Unit対象はCircle/LineとSingle/AllInRange、Cell対象は選択セル中心の円形範囲で対象を確定する。共通経路でEN消費とAPのCommandを発動ごとに1回処理し、指定時刻に各対象のEffectを実行する。空のCellはセルのみ、Noneは対象なしのContextで各1回。演出終了後に次のターンへ進み、GameEnded時には進めない。
 5. ラウンド中の敗北/全滅条件を監視し、GameEnded時にプレイヤー勝利ならステージをクリア扱いにしてStageSelectへ戻す。
 
 # AIシステム
@@ -77,7 +77,7 @@ GameDesignとROADMAPの記述から、パイロット能力、警戒/情報戦Ef
 - `XenoSteelTurnResolver.CreateTurnContext`はTurnOrderがnull/空、Indexが範囲外、対象要素がnullの場合にfallback playerと空Unit配列のContextを返す。空TurnOrder参照の既知問題はガード済み。
 - AI移動Actionは`UnitData.skills`がnull/空だと早期終了するため、攻撃Skillを持たないユニットが探索・移動できない。攻撃能力と移動能力の前提が結合している。
 - Cell SkillのEN不足発動、CellのTurnResolver null参照、Unit範囲攻撃の味方混入、Line幅の判定不一致、情報期限切れ未処理、空TurnOrder参照は修正済み。Unit AllInRangeは敵ユニットのみを対象とする。
-- Unit対象の範囲攻撃では対象ごとに攻撃コマンド・演出を実行し、ENを対象処理前に一度消費する。対象のStats欠落などで一部対象がスキップされた場合でも消費済みENは戻らず、複数対象処理の部分適用・コスト仕様は明示的な設計確認余地がある。
+- Unit対象の範囲攻撃でコマンドと演出を対象ごとに繰り返す問題は解消済み。命中時に死亡済み・Stats欠落のUnitはスキップする。発動時に消費したENは返却しない。
 - Cell Skillは範囲内に敵がいない場合もEffectをセルContextで実行する。DamageEffect等が対象ユニットを必須とする場合は実質何も起きないが、セルを使うEffectでは有効な挙動となる。Effectごとの対象要件はデータ作成時に整合させる必要がある。
 - `XenoSteelStageProgress.ResetStageProgress`が特定ID（STAGE_001/002）だけを消すため、追加ステージや任意IDを含む汎用リセットになっていない。
 - パイロット補正はHP/EN/装甲/機動力に限られ、移動力・攻撃値・地形適応・サイズは機体データの値を使う。`XenoSteelUnitStats`のHPは現在値と最大値を分けておらず、戦闘中HPの状態管理は主にTBSF Unit側に委ねられている。
@@ -93,6 +93,29 @@ GameDesignとROADMAPの記述から、パイロット能力、警戒/情報戦Ef
 `XenoSteel/Docs/ROADMAP.md`、`GameDesign.md`、`FolderComposition.md`、XenoSteel配下のC#、ScriptableObject、Scene/Prefab構成を参照した。`TBSFramework`は依存先の把握に限って扱い、導入サンプル類をゲーム実装として数えていない。
 
 
+## 開発タスク01　戦闘演出基盤（2026-12-21）
+
+### 実装済み
+
+- XenoSteelAttackPresentationのOverridesは同一SkillData参照で照合し、機体別、SkillData.presentation、即時実行の順で解決する。武器・機体・被弾の接続点はTransform参照。生成物は演出ごとに片付ける。
+- NormalMotionはAnimatorのBase Layer上の指定Clip、SimpleMotionは往復時間で進行率を求める。Impact Timeで全対象への適用を開始し、未到達でも終了時に一度だけ適用する。Animation Eventからは効果を呼ばない。アスターは既存のAttackTriggerと攻撃Clipを使い、命中時刻を0.5に設定。攻撃後は同じ待機Stateへ戻る。
+- プレイヤーとAIはXenoSteelAttackAbilityの同じ発動処理を使う。AIが自律選択する候補は従来のUnit対象Damage Skillに限る。SkillExecutionStateで盤面・ターン終了を遮断し、スキル切り替えと手動Radarも防ぐ。敵ターンのキャンセル中に同期的に終了処理が走る場合の二重解放を修正。
+- 表示可否は既存のVisibility設定と外観の表示状態で判断する。非表示の攻撃元の演出・音、非表示の対象への被弾表示・ダメージ数字を抑制する。範囲内の効果判定は変更しない。
+- Battle_001で未接続だった3機のDamage Popup Canvasと味方1機の情報Managerを配線した。味方の情報Managerは初期化時にも未指定分を取得する。敵のEffectにはプレイヤーの情報Managerを渡さない。
+
+### 確認結果
+
+Unity 6000.0.41f1でBattle_001の一時コピーをバッチPlay Mode実行。最終実行で25件のチェックが成功した。テスト中に敵位置・HPを調整し、範囲版スキル、機体別演出、仮Prefabと音声を生成した。これらの試験用変更は元のシーン、性能データ、セーブには反映していない。
+
+- 既存BeamSaberは約0.833秒のClipの進行率0.502付近で無装甲の敵に100ダメージ。EN40、APのCommand、被攻撃通知、ターン移行は各1回。操作連打・ターン終了・手動Radarの抑制とEN不足時の拒否を確認。
+- Unit範囲版は敵2体に各1回、モーションとCommandは各1回。敵AIの攻撃、次ラウンド、演出なしのCellAttackとRadar_Test、演出ありの空Cell・None、Trigger誤記時の継続を確認。敵2体の同時撃破で勝利通知1回、追加ターンなし。進行保存とシーン遷移はテスト中のみ結果ハンドラーを無効にして除外。
+- 仮素材で武器・刀身の表示と停止、音源生成、機体別の命中時刻、終了時の破棄を確認。非表示の攻撃元は演出なし、表示と非表示の敵が混在する場合は被弾Prefabが1個だけ生成された。片方の敵を遠方に配置してVisionManagerで視界を再計算した場合も、範囲攻撃は2体に命中し、追加のダメージ表示は1個だった。
+- 既存のBattleCanvas/SkillDetailPanelにMissing Scriptあり。キーボードなしのバッチ環境でTBSFのGUIController.UpdateがKeyboard.currentを参照して例外を出したため、最終実行では検証用にシーン読込前に仮想キーボードを追加し例外なし。TBSFは未変更。
+
+### 未実装・手動確認
+
+本番用の武器・刀身・被弾・SEの制作、機体ごとの接続点の配線と見た目・聞こえ方の調整が残る。実画面で遮蔽、Radarと最終位置、連打、勝敗後の進行保存・遷移を確認する。専用戦闘シーン、Timeline、カットイン、撃破スロー、警戒、傍受・妨害、新属性・計算式、戦闘UI刷新は今回の対象外。
+
 # 次の開発方針
 
-現行コード、戦闘V1の範囲、実装依存順は[COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)を参照する。PilotDataのAI Typeと敵側Visual/Radar情報packetは実装済み。次工程はプレイヤー向け情報/傍受ログ。旧ROADMAPにあるHitAndRun/Commanderの細かな重み付け案は、現時点の確定仕様ではない。
+[ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。

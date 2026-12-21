@@ -242,7 +242,8 @@ namespace XenoSteel.Units
             if (_skills == null ||
                 index >= _skills.Length ||
                 _skills[index] == null ||
-                _attackAbility == null)
+                _attackAbility == null ||
+                _attackAbility.IsExecuting)
             {
                 return;
             }
@@ -274,6 +275,7 @@ namespace XenoSteel.Units
                 index >= _skills.Length ||
                 _skills[index] == null ||
                 _attackAbility == null ||
+                _attackAbility.IsExecuting ||
                 _attackAbility.CurrentSkill != _skills[index] ||
                 _skills[index].targetType !=
                     XenoSteel.Combat.SkillTargetType.None)

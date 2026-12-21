@@ -158,9 +158,11 @@ namespace XenoSteel.AI
                 return;
             }
 
-            _activeTurn.Cancel();
-            _activeTurn.Dispose();
+            // CancelでPlayのfinallyが同期的に走っても同じCTSを二重解放しない。
+            var turn = _activeTurn;
             _activeTurn = null;
+            turn.Cancel();
+            turn.Dispose();
         }
 
         private void OnDestroy()

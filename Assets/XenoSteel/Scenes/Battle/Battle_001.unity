@@ -4847,6 +4847,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1690048083}
     m_Modifications:
+    - target: {fileID: 6884241663706505105, guid: 0141ecedf1fd66b4ea79fd5afcda4f3c, type: 3}
+      propertyPath: damageCanvas
+      value:
+      objectReference: {fileID: 269476188}
     - target: {fileID: 1659622970264406376, guid: 0141ecedf1fd66b4ea79fd5afcda4f3c, type: 3}
       propertyPath: m_Name
       value: Enemy Unit
@@ -13510,6 +13514,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1690048083}
     m_Modifications:
+    - target: {fileID: -4679176977870141745, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: damageCanvas
+      value:
+      objectReference: {fileID: 269476188}
+    - target: {fileID: 3528026959590098192, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: informationManager
+      value:
+      objectReference: {fileID: 2012182062}
     - target: {fileID: 232018564455111798, guid: b764de7a9295c884d98d901ae741df01, type: 3}
       propertyPath: _currentCell
       value: 
@@ -20071,6 +20083,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1690048083}
     m_Modifications:
+    - target: {fileID: 6884241663706505105, guid: 0141ecedf1fd66b4ea79fd5afcda4f3c, type: 3}
+      propertyPath: damageCanvas
+      value:
+      objectReference: {fileID: 269476188}
     - target: {fileID: -1661172704652426845, guid: 0141ecedf1fd66b4ea79fd5afcda4f3c, type: 3}
       propertyPath: informationManager
       value: 

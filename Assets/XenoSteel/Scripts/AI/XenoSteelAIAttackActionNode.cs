@@ -308,13 +308,14 @@ namespace XenoSteel.AI
             // 選択された攻撃を実行
             // ----------------------------------------
 
-            Debug.Log(
-                $"AI Selected Skill: " +
-                $"{selectedCandidate.Skill.skillName}, " +
-                $"Target={selectedCandidate.Target}, " +
-                $"PredictedDamage={selectedCandidate.Damage}, " +
-                $"Selection={(selectedAlternativeSkill ? "Alternative" : "BestEstimate")}"
-            );
+            if (debugMode && XenoSteelUnitVisibility.CanPresent(_unit))
+            {
+                Debug.Log(
+                    $"AI Selected Skill: {selectedCandidate.Skill.skillName}, " +
+                    $"PredictedDamage={selectedCandidate.Damage}, " +
+                    $"Selection={(selectedAlternativeSkill ? "Alternative" : "BestEstimate")}"
+                );
+            }
 
             return await attackAbility.ExecuteAISkill(
                 selectedCandidate.Skill,

@@ -18,3 +18,4 @@ MonoBehaviour:
   attackDistance: 0.5
   attackDuration: 0.15
   attackEffectPrefab: {fileID: 0}
+  impactTime: 0.5

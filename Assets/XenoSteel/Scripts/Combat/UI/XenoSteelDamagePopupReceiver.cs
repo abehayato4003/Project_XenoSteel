@@ -34,6 +34,9 @@ namespace XenoSteel.Combat.UI
 
         private void OnUnitAttacked(UnitAttackedEventArgs eventArgs)
         {
+            if (!Information.XenoSteelUnitVisibility.CanPresent(_unit))
+                return;
+
             if (damagePopupPrefab == null)
             {
                 Debug.LogWarning(

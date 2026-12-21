@@ -89,12 +89,6 @@ namespace XenoSteel.Combat
                     damage
                 )
             );
-
-            Debug.Log(
-                $"Damage Effect: " +
-                $"Target={targetUnit.name}, " +
-                $"Damage={damage}"
-            );
         }
     }
 }

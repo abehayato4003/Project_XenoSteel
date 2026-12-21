@@ -17,7 +17,7 @@ namespace XenoSteel.Information
 
         public bool CanUseRadar()
         {
-            if (_gridController == null)
+            if (_gridController == null || _gridController.GridState is Combat.SkillExecutionState)
                 return false;
 
             var turnResolver =
@@ -65,6 +65,9 @@ namespace XenoSteel.Information
 
         public void ExecuteRadar(IGridController gridController)
         {
+            if (gridController?.GridState is Combat.SkillExecutionState)
+                return;
+
             var unit = UnitReference as Unit;
 
             if (unit == null)
