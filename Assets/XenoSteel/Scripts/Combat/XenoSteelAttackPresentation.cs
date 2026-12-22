@@ -64,47 +64,68 @@ namespace XenoSteel.Combat
 
             var instances = new List<GameObject>();
             GameObject weapon = null;
-            XenoSteelBeamBlade blade = null;
+            GameObject blade = null;
+            XenoSteelBeamBlade beam = null;
             GameObject effect = null;
             AudioSource audioSource = null;
             float previous = -1f;
             var mount = data.useBladeSocket ? bladeSocket : weaponSocket;
+            bool separateBlade = data.bladePrefab != null;
+            float bladeStart = separateBlade ? data.bladeShowTime : data.weaponShowTime;
+            float bladeStop = separateBlade ? data.bladeHideTime : data.weaponHideTime;
+
+            GameObject Spawn(GameObject prefab, Transform socket, bool alignGrip = false)
+            {
+                if (prefab == null || socket == null || !socket.gameObject.activeInHierarchy)
+                    return null;
+
+                var instance = Attach(prefab, socket, alignGrip);
+                instances.Add(instance);
+                return instance;
+            }
 
             void Tick(float progress)
             {
                 if (progress <= previous)
                     return;
 
+                // 同じフレームでは装着、刀身、軌跡の順に発生点を用意する。
                 if (previous < data.weaponShowTime && progress >= data.weaponShowTime &&
-                    progress < data.weaponHideTime && data.weaponPrefab != null && mount != null)
+                    progress < data.weaponHideTime)
                 {
-                    weapon = Attach(data.weaponPrefab, mount, data.useBladeSocket);
-                    instances.Add(weapon);
-                    if (data.useBladeSocket)
-                        weapon.TryGetComponent(out blade);
+                    weapon = Spawn(data.weaponPrefab, mount, alignGrip: true);
+                    if (!separateBlade && weapon != null)
+                        weapon.TryGetComponent(out beam);
                 }
                 if (weapon != null && progress >= data.weaponHideTime)
                     weapon.SetActive(false);
-                else if (blade != null)
+
+                if (separateBlade && previous < bladeStart && progress >= bladeStart && progress < bladeStop)
+                {
+                    var origin = data.weaponPrefab != null
+                        ? EffectOrigin(weapon)
+                        : (bladeSocket != null ? bladeSocket : effectSocket);
+                    blade = Spawn(data.bladePrefab, origin);
+                    if (blade != null)
+                        blade.TryGetComponent(out beam);
+                }
+                if (blade != null && progress >= bladeStop)
+                    blade.SetActive(false);
+
+                if (beam != null && beam.isActiveAndEnabled)
                 {
                     float extension = data.bladeExtendDuration > 0
-                        ? Mathf.Clamp01((progress - data.weaponShowTime) / data.bladeExtendDuration) : 1f;
+                        ? Mathf.Clamp01((progress - bladeStart) / data.bladeExtendDuration) : 1f;
                     float retraction = data.bladeRetractDuration > 0
-                        ? Mathf.Clamp01((data.weaponHideTime - progress) / data.bladeRetractDuration) : 1f;
-                    blade.SetExtension(Mathf.Min(extension, retraction));
+                        ? Mathf.Clamp01((bladeStop - progress) / data.bladeRetractDuration) : 1f;
+                    beam.SetExtension(Mathf.Min(extension, retraction));
                 }
 
                 if (previous < data.effectStartTime && progress >= data.effectStartTime &&
-                    progress < data.effectStopTime && data.attackEffectPrefab != null)
+                    progress < data.effectStopTime)
                 {
-                    var socket = weapon != null ? weapon.GetComponent<XenoSteelWeaponSocket>() : null;
-                    Transform origin = socket != null && socket.effectSocket != null
-                        ? socket.effectSocket : effectSocket;
-                    if (origin != null)
-                    {
-                        effect = Attach(data.attackEffectPrefab, origin, data.useBladeSocket);
-                        instances.Add(effect);
-                    }
+                    var origin = EffectOrigin(blade) ?? EffectOrigin(weapon) ?? effectSocket;
+                    effect = Spawn(data.attackEffectPrefab, origin);
                 }
                 if (effect != null && progress >= data.effectStopTime)
                     effect.SetActive(false);
@@ -138,11 +159,8 @@ namespace XenoSteel.Combat
                                 continue;
 
                             var receiver = ((Component)target).GetComponent<XenoSteelAttackPresentation>();
-                            if (receiver != null && receiver.hitSocket != null)
-                            {
-                                var point = receiver.hitSocket;
-                                instances.Add(Attach(data.hitEffectPrefab, point, true));
-                            }
+                            if (receiver != null)
+                                Spawn(data.hitEffectPrefab, receiver.hitSocket);
                         }
                     }
                     applyEffects();
@@ -169,18 +187,45 @@ namespace XenoSteel.Combat
             }
         }
 
-        private static GameObject Attach(GameObject prefab, Transform socket, bool preserveSize)
+        private static Transform EffectOrigin(GameObject instance)
         {
-            if (preserveSize)
+            if (instance == null || !instance.activeInHierarchy ||
+                !instance.TryGetComponent<XenoSteelWeaponSocket>(out var sockets))
+                return null;
+
+            var origin = sockets.effectSocket;
+            return origin != null && origin.IsChildOf(instance.transform) && origin.gameObject.activeInHierarchy
+                ? origin : null;
+        }
+
+        private static GameObject Attach(GameObject prefab, Transform socket, bool alignGrip)
+        {
+            var instance = Instantiate(prefab, socket.position, socket.rotation);
+            var root = instance.transform;
+            var scale = root.localScale;
+            var rotation = Quaternion.identity;
+            Transform grip = null;
+            if (alignGrip && instance.TryGetComponent<XenoSteelWeaponSocket>(out var sockets) &&
+                sockets.gripSocket != null && sockets.gripSocket.IsChildOf(root))
             {
-                // 発生点の位置と回転に追従し、FBXのボーン倍率をPrefabの寸法に含めない。
-                var visual = Instantiate(prefab, socket.position, socket.rotation);
-                visual.transform.SetParent(socket, true);
-                return visual;
+                grip = sockets.gripSocket;
+                rotation = Quaternion.Inverse(Quaternion.Inverse(root.rotation) * grip.rotation);
             }
 
-            var instance = Instantiate(prefab, socket, false);
-            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            // 装着姿勢で各軸に掛かる倍率を相殺し、Prefabの寸法を保つ。
+            Vector3 axisScale = new(
+                socket.TransformVector(rotation * Vector3.right).magnitude,
+                socket.TransformVector(rotation * Vector3.up).magnitude,
+                socket.TransformVector(rotation * Vector3.forward).magnitude);
+            const float minScale = 0.000001f;
+            root.SetParent(socket, false);
+            root.SetLocalPositionAndRotation(Vector3.zero, rotation);
+            root.localScale = new Vector3(
+                scale.x / Mathf.Max(axisScale.x, minScale),
+                scale.y / Mathf.Max(axisScale.y, minScale),
+                scale.z / Mathf.Max(axisScale.z, minScale));
+            if (grip != null)
+                root.localPosition = -socket.InverseTransformPoint(grip.position);
             return instance;
         }
 

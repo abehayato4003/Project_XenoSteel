@@ -26,13 +26,13 @@
 
 | FBXのノード | 現在の接続と使用方法 |
 | --- | --- |
-| `Hand.r/HandWeapon.r` | Attack PresentationのWeapon Socketに接続。武器Prefabの原点をグリップにする |
+| `Hand.r/HandWeapon.r` | Attack PresentationのWeapon Socketに接続。武器PrefabのGrip Socketをこの位置と回転に合わせる |
 | `Hand.l/HandWeapon.l` | 左手の武器接続候補。左手装備を採用するときにWeapon Socketを差し替える |
 | `Hand.r/Blade.r`、`Hand.l/Blade.l` | アスターのBlade Socketは右側の `Blade.r`。左側は別の演出で使用する場合の候補 |
 | `Chest` | Attack PresentationのHit Socketに接続 |
 | `ChestThruster` | 胴体の噴射演出候補 |
 
-上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器Prefabの `XenoSteelWeaponSocket.effectSocket` に銃口または刀身の起点を設定する。BeamBladeはTipを登録し、そこから軌跡を生成する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。アスターのArmatureはUnity上でスケール100。Use Blade Socketを指定した演出と被弾エフェクトはボーンの倍率を補正する。手持ち武器はアタッチ時のワールド寸法を確認し、必要に応じて武器Prefabの子でスケール・回転を補正する。
+上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器PrefabのXenoSteelWeaponSocketにGrip SocketとEffect Socketを指定する。Grip Socketが空欄の場合は武器Prefabの原点を使う。BeamBladeはTipを登録し、そこから軌跡を生成する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。アスターのArmatureはUnity上でスケール100。装着時は武器とエフェクトの寸法にボーン倍率を掛けない。[BlenderとUnityでの設定手順](COMBAT_PRESENTATION_GUIDE.md)
 
 ## 攻撃クリップの追加
 

@@ -362,3 +362,58 @@ Unity 6000.0.41f1、Direct3D 11、Battle_001を作業用コピーでバッチPla
 ### 次の開発候補
 
 制作者の確認結果に応じた射程2の見た目と効果音の調整、初任務の通しプレイ。
+
+
+## Ver.7 武器装着と攻撃エフェクトの共通化（開発タスク07）
+
+**実装日**　2026-12-22
+
+### 開発目的
+
+Ver.6の戦闘演出で、腕内蔵の刀身、手持ち武器の刀身、銃口の発光を同じ装着・生成処理から設定できるようにする。
+
+### 実装内容
+
+- XenoSteelWeaponSocketにGrip Socketを追加。Prefab内の握り位置と回転を機体のWeapon Socketに合わせる。Gripが未指定ならPrefabルートを合わせる。Effect Socketは既存の参照を使う。
+- 装着時の位置・回転を求め、接続点の各軸の倍率を補正してPrefabの寸法を保つ。武器、刀身、攻撃エフェクト、視認中の相手への被弾エフェクトに同じ生成処理を使う。
+- 既存演出データにBlade PrefabとBlade Show Time／Hide Timeを追加。武器と刀身を別々に表示できる。Blade Prefabが空欄なら既存のWeapon Prefabに付いたXenoSteelBeamBladeと武器の表示時刻を使用する。アスターのPrefab、刀身Prefabとマテリアル、演出アセットは既存の値で再生した。
+- 独立した刀身は手持ち武器のEffect Socket、内蔵型では機体のBlade SocketまたはEffect Socketへ接続する。軌跡などの攻撃エフェクトは刀身、武器、機体の順で利用可能な発生点を選ぶ。どの兵装も既存のNormalMotionまたはSimpleMotionとImpact Timeで実行する。
+
+### 変更した主要ファイル
+
+- [XenoSteelWeaponSocket.cs](../Scripts/Combat/XenoSteelWeaponSocket.cs)、[XenoSteelAttackPresentation.cs](../Scripts/Combat/XenoSteelAttackPresentation.cs)、[XenoSteelCombatPresentationData.cs](../Data/Units/XenoSteelCombatPresentationData.cs)
+- [戦闘演出の制作手順](COMBAT_PRESENTATION_GUIDE.md)、[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、本記録
+
+### 仕様上の変更点
+
+装着位置と角度は機体のWeapon Socketと武器のGrip Socket、発生位置と角度は武器または機体のEffect Socketで調整する。武器・刀身・攻撃エフェクトごとの表示時刻と刀身の伸縮時間を設定できる。親になる武器や刀身が消えると、その配下のエフェクトも隠れる。手持ち型で武器側の発生点を使えない場合は刀身表示を省略する。SkillData、ダメージ計算、AI、索敵とターン処理は従来の経路を使う。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11、Battle_001のバッチPlay Modeを60 fps相当の時間刻みで実行。Ver.6の回帰64項目と今回の追加36項目を合わせて **100項目成功、失敗0**。
+
+作業前からのTMP設定、フォント、機体データ、アスターPrefabの高さ、Battle_001のローカル編集を反映したコピーでも同じ100項目が成功した。ローカル編集と空のWeaponsフォルダーの.metaはコミット対象外。途中の試験で回転した発生点が非一様な倍率を継承すると刀身の実寸がずれることを確認し、装着時に各軸の倍率を補正して再検証した。
+
+| 対象 | 確認結果 |
+| --- | --- |
+| 既存アスター | 同じPrefabと演出データで射程1・2の `Blade.r` 追従、伸縮・軌跡、ダメージ数字、次ターン、Idle復帰を確認。 |
+| 手持ち型 | 原点から0.2ワールド単位以上ずれ、20°以上回転した入れ子のGripを使った。攻撃中の装着の位置誤差は最大約0.000001ワールド単位、回転差は測定上0°。縦横で倍率が異なる柄Prefabの寸法を保ち、刀身の実測長は1.30。発生点に沿う向き、刀身の伸縮、Tipの軌跡、武器より先に刀身が消えること、終了後の破棄を確認。 |
+| 内蔵型・銃口・武器なし | 独立したBlade Prefabを機体のBlade Socketへ接続し、手持ち型と同じ伸縮と軌跡を確認。銃口の仮発光ではGripが空欄の武器ルートが手に一致し、武器側Effect Socketに出現。武器なしの場合は機体側Effect Socketから発光した。 |
+| 視界・欠落・回帰 | 武器装着点が空欄でもダメージ1回とターン移行を確認。視界外の被弾は表示されず、演出中に攻撃側を非表示にすると刀身も直ちに隠れ、残留なし。通常の命中はImpact Timeを越えたフレームで1回、HP600→500、EN500→460。移動、撃破、Unit・Cell・None、索敵、AI、ターンの回帰を確認。 |
+
+検証用の円柱の柄Prefab、銃口の仮発光、演出データの差し替えは作業用コピーで使用した。検証用武器は本編アセットに含まない。UIと盤面のイベントは試験コードから実行し、バッチ環境に仮想入力を追加した。登録前に既存TBSFのGUIControllerでキーボード参照の例外が1回発生し、登録後の検証は継続できた。勝敗後の保存とシーン遷移は結果ハンドラーを停止して試験から除外した。
+
+### 既知の問題・未確認
+
+- 実際のライフルモデル、弾道演出は対象外。制作者の武器FBXでの握り・発生点の見た目、実マウスによる連続操作、ビルド版と他シーンは未確認。
+- Ver.6で記録した射程2の刀身と被弾点の見た目の間隔は引き続き確認事項。
+
+### 制作者が行う手動作業
+
+1. Battle_001を開き、既存のアスターでビームサーベルを使う。腕からの刀身と軌跡、数字、次ターンをGameビューで確認する。既存アスターへの追加配線は不要。
+2. 手持ち武器を制作するときはBlenderで武器モデルにGripとEmitterのEmptyを置き、武器だけをFBX出力する。Unityで武器Prefabを作り、ルートのXenoSteelWeaponSocketに両点を割り当てる。握り角度を直す場合は機体のWeapon Socketか武器のGrip SocketのTransformを調整する。
+3. 複製した機体と演出データのOverridesでWeapon Prefab、Blade Prefab、Attack Effect Prefabを指定し、武器、刀身、軌跡の表示区間を設定する。刀身の向き・位置は武器のEffect Socket、命中はImpact Timeで合わせる。射撃の発光だけを試す場合はBlade Prefabを空欄にする。
+
+### 次の開発候補
+
+制作者が用意した武器素材への接続と初任務の通しプレイ。

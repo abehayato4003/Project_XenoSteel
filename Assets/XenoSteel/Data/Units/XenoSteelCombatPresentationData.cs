@@ -35,9 +35,16 @@ namespace XenoSteel.Combat
 
         [Header("武器")]
         public GameObject weaponPrefab;
+        [Tooltip("Weapon Prefabの装着に機体のBlade Socketを使う。")]
         public bool useBladeSocket;
         [Range(0, 1)] public float weaponShowTime;
         [Range(0, 1)] public float weaponHideTime = 1f;
+
+        [Header("刀身")]
+        [Tooltip("独立して表示する刀身。空ならWeapon Prefab上のBeam Bladeと武器の表示時刻を使う。")]
+        public GameObject bladePrefab;
+        [Range(0, 1)] public float bladeShowTime;
+        [Range(0, 1)] public float bladeHideTime = 1f;
         [Range(0, 1)] public float bladeExtendDuration;
         [Range(0, 1)] public float bladeRetractDuration;
 

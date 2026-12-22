@@ -13,7 +13,7 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 | 制作するもの | 最小構成 | 用途 |
 | --- | --- | --- |
 | 機体 | アスターは既存FBXを利用可。新機体はメッシュ、マテリアル、リグ、待機・攻撃Action | Animatorで再生 |
-| 武器 | グリップ原点の柄、URPマテリアル、刀身の起点 | 手に追従するPrefab |
+| 武器 | 武器モデル、URPマテリアル、握り位置と発生点のTransform | 手に追従するPrefab |
 | 攻撃エフェクト | 刀身や軌跡。または射撃時の発光・煙 | 武器か機体の発生点に追従 |
 | 被弾エフェクト | 火花や短い閃光 | 視認中の被弾点に命中時に生成 |
 | 音声 | 起動音、振り音、命中音など短いAudioClip | スキルごとの指定時刻に再生 |
@@ -23,10 +23,11 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 ## 1．BlenderからUnityへ
 
 1. 機体のルートと外観を分ける。待機・攻撃のルートは原点に置き、前進や振り抜きを子ボーンで作る。終端姿勢は待機へ戻しやすくする。
-2. 手のボーン配下に握り位置、胴体に被弾位置を作る。固定砲なら機体に銃口を追加。武器にはグリップを原点として刀身・銃口の起点を作る。子ボーン、Empty、インポート後の空GameObjectのいずれでもよい。名前は任意。Unity側で接続点のローカル+Zを射出方向、+Yを上に合わせる。
-3. FBXは選択物のみを出力。機体はMesh、Armature、必要なEmpty、アニメーションのベイクを含める。末端ボーンの自動追加はオフ。非変形ボーンの接続点を使う場合は変形ボーン限定を外す。別FBXのモーションも同じ階層と基準姿勢で出力する。武器は別ファイルにしてメッシュと発生点を含める。
-4. Unityでスケールと正面を既存機に合わせる。RigはGeneric、Optimize Game Objectsはオフ、AnimationはImport Animationをオン。攻撃の範囲を切り出し、Loop Timeはオフ。AnimatorのApply Root Motionもオフ。モーション別FBXは同一機体のAvatarと階層を照合する。
-5. Ver.4までのアスターで参照していたのは `Prefabs/Units/Mechs/Aster/アスター.fbx` の `アーマチュア|Aster_BeamSaber`（0～20フレーム、約0.833秒）。同名の別FBXと取り違えない。
+2. 手のボーン配下に機体側の握り位置、胴体に被弾位置を作る。固定砲なら機体に銃口を追加。武器モデルは別FBXにし、握る位置に `Grip`、刀身や銃口の根元に `Emitter` のEmptyを置く。武器FBXのルート原点は制作しやすい位置に置ける。Emptyは武器と一緒に出力する。
+3. 握り位置の軸を機体の装着点に合わせ、Unityで発生点のローカル+Zが刀身や射出の方向、+Yが上になるかを確認する。表示モデルのサイズはBlenderで揃え、接続用Transformのスケールは1を基準にする。寸法の補正はUnityの武器Prefabの子にあるモデルで行える。
+4. FBXは選択物のみを出力。機体はMesh、Armature、必要なEmpty、アニメーションのベイクを含める。末端ボーンの自動追加はオフ。非変形ボーンの接続点を使う場合は変形ボーン限定を外す。別FBXのモーションも同じ階層と基準姿勢で出力する。
+5. Unityでスケールと正面を既存機に合わせる。RigはGeneric、Optimize Game Objectsはオフ、AnimationはImport Animationをオン。攻撃の範囲を切り出し、Loop Timeはオフ。AnimatorのApply Root Motionもオフ。モーション別FBXは同一機体のAvatarと階層を照合する。
+6. Ver.4までのアスターで参照していたのは `Prefabs/Units/Mechs/Aster/アスター.fbx` の `アーマチュア|Aster_BeamSaber`（0～20フレーム、約0.833秒）。同名の別FBXと取り違えない。
 
 ## 2．Animator Controller
 
@@ -44,10 +45,15 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 | XenoSteelAttackPresentation | Visual Rootに外観のTransform、AnimatorにそのAnimator。Weapon Socketに握り位置、Blade Socketに内蔵刀身の起点、Effect Socketに機体側の発生点を指定。Hit Socketは被弾する機体の外観配下に置く。 |
 | FacingとVisibility | 外観ルートに対応する参照を設定する。判定・行動を持つUnit本体は表示切替の対象から外す。敵の表示許可や外観参照がない場合は敵の演出を抑制する。 |
 | シーン配置後のUnit | XenoSteelDamagePopupReceiverは明示指定したDamage Canvasを優先し、空欄ならシーンのXenoSteelDamagePopupCanvasを使用する。味方のAttack AbilityのInformation Managerにはシーン内のXenoSteelInformationManagerを指定する。 |
-| 武器Prefab | 有効なルートにXenoSteelWeaponSocketを追加してEffect Socketに銃口または刀身の起点を指定。空のルートの子にモデルを置き、子側で握り角度を調整。Collider、Unit、攻撃判定は不要。 |
+| 武器Prefab | 有効なルートにXenoSteelWeaponSocketを追加。Grip Socketに握り位置、Effect Socketに刀身や銃口の起点を指定する。いずれもPrefabの子階層から指定する。 |
 | エフェクトPrefab | 有効なルート、URP対応マテリアル、Particle SystemのPlay On Awakeを使用。追従する刀身はLocal空間、火花は短い単発を推奨。演出終了までに消える長さに調整する。 |
 
-武器と攻撃エフェクトは発生点に追従する。武器側の発生点を優先し、ない場合は機体側を使う。発生点がない素材は省略する。Use Blade Socketがオンの素材と被弾エフェクトは、FBXのボーン倍率に依存せずPrefabのワールド寸法で生成する。被弾エフェクトは視認中の相手のHit Socketに追従し、外観が非表示になるとエフェクトも隠れる。武器と攻撃エフェクトは指定時刻に非表示になり、生成物と一時AudioSourceは演出終了時に破棄される。音声は2Dで再生し、終了時に切れるため短いクリップを使う。
+### Unityで武器Prefabを作る
+
+1. 空のGameObjectの子に武器FBXを配置し、Prefabにする。Prefab Modeでモデルの寸法と向きを確認する。表示用のPrefabなのでColliderや攻撃判定は不要。
+2. ルートにXenoSteelWeaponSocketを付け、インポートした `Grip` と `Emitter` を **Grip Socket** と **Effect Socket** に割り当てる。FBXに点がない場合は空のGameObjectを子階層に追加して設定する。Grip Socketが空欄の場合はPrefabルートの位置と回転を使用する。
+3. 機体の武器位置はXenoSteelAttackPresentationの **Weapon Socket** で指定する。既存のボーン軸からずらしたい場合は、その子に調整用の空GameObjectを作ってローカル位置と回転を設定し、Weapon Socketへ割り当てる。武器側の握りを調整するにはGrip SocketのTransform、刀身・発光の位置や向きはEffect SocketのTransformを編集する。
+4. 攻撃開始時に武器の握り位置・回転が機体のWeapon Socketと一致する。刀身、軌跡、銃口エフェクト、被弾はそれぞれの発生点に追従し、装着時にFBXのボーン倍率をPrefabの寸法へ掛けない。被弾エフェクトは視認中の相手の外観に追従する。各表示は設定時刻で終了し、生成物と一時AudioSourceは演出終了時に破棄される。
 
 ## 4．SkillDataと演出データ
 
@@ -55,6 +61,20 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 2. 機体別に変える場合はProjectで `Create > XenoSteel > Combat Presentation Data` を選ぶか既存データを複製。機体PrefabのXenoSteelAttackPresentationのOverridesに要素を追加し、Skillに同じSkillData、Presentationに機体専用データを割り当てる。同じSkillを重複登録しない。上から最初の有効な組を使う。
 3. 専用設定が空なら共通設定、両方が空なら即時適用。専用データのPresentation TypeをNoneにすると、その機体のみ共通演出を抑止できる。Specialは今回未対応。Animatorがない機体にはSimpleMotionを選び、Attack DistanceとAttack Duration（秒）を設定する。
 4. NormalMotionではAnimatorのBase Layerで指定Clipが再生された時点から正規化時間を読む。SimpleMotionは往復時間に対する割合。時刻は0が開始、1が終了。指定Clipへの遷移を0.5秒以内に確認できない場合、Clipの早期終了、未設定時は未適用の効果を1回実行する。停止対策として通常演出の待機は最大10秒。長尺演出向けの仕組みは今回の範囲外。
+
+### 兵装別のInspector設定例
+
+| 方式 | Weapon Prefabと装着点 | Blade Prefab | Attack Effect Prefab |
+| --- | --- | --- | --- |
+| 内蔵型 | 空欄。機体のBlade Socketに腕などの起点を指定 | BeamBlade | BeamSlash。刀身のTipから発生 |
+| 手持ち型 | 柄Prefabを設定。Use Blade Socketをオフにして機体のWeapon Socketへ装着 | BeamBlade。柄のEffect Socketから発生 | BeamSlash。刀身のTipから発生 |
+| 射撃型 | 射撃兵装Prefabを設定。Use Blade Socketをオフにして機体のWeapon Socketへ装着 | 空欄 | 銃口の発光などを設定。武器のEffect Socketから発生 |
+| 武器なし | 空欄 | 空欄 | 機体のEffect Socketから出す素材があれば設定 |
+
+- Weapon Show Time／Hide Timeは武器、Blade Show Time／Hide Timeは独立した刀身、Effect Start Time／Stop Timeは攻撃エフェクトの表示区間。手持ちの例では武器0.07～0.91、刀身0.18～0.78、軌跡0.36～0.63。子の表示区間は親になる武器や刀身の表示区間に収める。
+- Blade Extend Duration／Retract Durationは刀身が伸びる・縮む時間。手持ちの例は0.11／0.12。Impact Timeは被弾・ダメージの時刻で、Attack Effect Prefabの表示開始と独立して設定できる。
+- 独立した刀身は、手持ち型なら表示中の武器のEffect Socket、内蔵型なら機体のBlade Socketを使用する。内蔵型のBlade Socketが空欄の場合は機体のEffect Socketを使う。手持ち型で武器またはその発生点を使えない場合は刀身表示を省略する。
+- 刀身がある場合は刀身側のEffect Socketを軌跡などの起点として使う。そこが空欄なら武器側のEffect Socket、次に機体側のEffect Socketを使う。刀身先端から軌跡の位置をずらす場合は、Tip配下の調整用Transformを刀身側のEffect Socketへ割り当てる。
 
 ### アスターのビームサーベルを調整する
 
@@ -65,6 +85,7 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 | Presentation Type / Animator Trigger Name / Attack Animation | NormalMotion / AttackTrigger / Aster_BeamSaber |
 | Weapon Prefab / Use Blade Socket | BeamBlade / オン |
 | Weapon Show Time / Weapon Hide Time | 0.05 / 0.85 |
+| Blade Prefab | 空欄。Weapon Prefabに設定済みの刀身と武器側の表示時刻を使用 |
 | Blade Extend Duration / Blade Retract Duration | 0.09 / 0.10 |
 | Attack Effect Prefab / Effect Start Time / Effect Stop Time | BeamSlash / 0.39 / 0.66 |
 | Impact Time / Hit Effect Prefab | 0.495 / BeamHit |
@@ -86,9 +107,10 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 5. **CellとNone**　既存3枠目CellAttackはEN50、選択セル中心の半径1。空の範囲でも進行する。2枠目Radar_Testは確認ボタンでEN50、範囲10・精度4のRadar更新を確認する。どちらも共通演出なしで使える。演出を割り当てた複製でも発動時刻を確認する。
 6. **敵AIと視界**　既存Enemy UnitのSkill_TestRangeは演出なし。テスト用の複製にSimpleMotionを指定してAIの視認・射程内に味方を配置。敵ターン後に次ラウンドへ進むこと。遮蔽などで敵を非表示にし、敵の発生点、武器、効果音が出ないことを確認する。範囲に視界外の敵が混ざっても被弾位置、数字、正体を表示せず、Radar領域や最終確認情報から実位置を示さないこと。
 7. **欠落と終了**　Triggerの誤記、Clipや各接続点の未指定、演出なしを試す。効果とEN消費は各1回。最後の敵を倒す場合は勝利、最後の味方を失う場合は敗北となり、ステージ選択へ戻ること。進行データを保存してよいテスト環境を使う。
+8. **手持ち型と銃口**　検証用のPrefab Variantと演出データに、原点からずらして回転させたGrip Socketのある柄を指定する。Hierarchyで手のWeapon SocketとGripの位置・回転を比較する。刀身の伸縮、Tipの軌跡、武器より先に消える刀身、演出後の片付けを確認する。次にBlade Prefabを空欄にして、同じ武器のEffect Socketから発光を出す。Grip Socketも空欄にした場合は武器のルートが手に一致することを確認する。
 
 ### 詰まったとき
 
 - モーションが出ない場合は、Abilityと演出コンポーネントの位置、表示中の外観、Animator Controller、Trigger型・大文字小文字、Base LayerのClip参照、遷移時間を確認する。
-- 刀身が出ない場合は、Use Blade Socket、PrefabのBlade Socketと表示時刻を確認する。軌跡だけ出ない場合は刀身ルートのXenoSteelWeaponSocketとTipを確認する。被弾だけ出ない場合は相手機体のHit Socketと視認状態を調べる。
+- 武器がずれる場合は機体のWeapon Socketと武器のGrip Socketを確認する。刀身が出ない場合は、手持ち型の武器のEffect Socket、内蔵型の機体のBlade Socket、各表示時刻を確認する。軌跡だけ出ない場合は刀身ルートのXenoSteelWeaponSocketとTipを確認する。被弾だけ出ない場合は相手機体のHit Socketと視認状態を調べる。
 - Battle_001の `BattleCanvas/SkillDetailPanel` に既存のMissing Scriptがある。必要なUIスクリプトを特定してから復旧する。今回この参照は変更していない。
