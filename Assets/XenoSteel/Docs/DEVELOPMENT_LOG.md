@@ -302,3 +302,63 @@ Unity 6000.0.41f1の作業用コピーで、コミット対象を反映した [B
 ### 次の開発候補
 
 武器・攻撃アニメーション・被弾・効果音の実素材接続、初任務の通しプレイ。
+
+
+## Ver.6 アスターの近接攻撃演出（開発タスク06）
+
+**実装日**　2026-12-22
+
+### 開発目的
+
+Battle_001の最新アスターに、右腕内蔵のビームサーベルを展開して斬る演出を接続する。後続機体も同じスキル性能、Animator Controller、エフェクトを利用できるようにする。
+
+### 実装内容
+
+- 提供された `Aster_BeamSaber.fbx` の `Scene` テイクを1～25フレーム、24 fpsの1秒クリップとしてGenericで取り込み。Preserve Hierarchyオン。30パス・300カーブを確認し、共通Idleの変換パスと新アスター実体の階層を照合した。
+- 共通Controllerに `Idle → Attack → Idle` を追加。アスターのAnimator Override Controllerに固有クリップを割り当て、Player1 UnitのOverridesからNormalMotionを再生する。アスター以外の共通設定はSimpleMotionを利用できる。
+- `Blade.r` から発光する刀身、刀身先端から短い軌跡、敵機の外観配下のHit Socketから短い閃光と火花を生成する。刀身と軌跡は腕に追従し、FBXのボーン倍率をPrefabの寸法から除外する。URP対応の発光色を使用し、専用のライトや全画面発光は追加していない。
+- 正規化時刻0.05～0.85で刀身を表示。展開0.09、収縮0.10、軌跡0.39～0.66。Impact Time 0.495でダメージ適用、被弾、既存の `UnitAttacked` から出る数字を同期する。既存のCanvas指定が空欄のユニットは、Battle_001のDamagePopupCanvasを取得できる。
+
+### 変更した主要ファイル
+
+- [アスターの攻撃FBXとOverride Controller](../Art/Animations/Aster)、[共通ControllerとAttackSlot](../Art/Animations/Common/HumanoidMech)、[アスター専用演出データ](../Data/Units/PresentationData/AsterBeamSaber.asset)
+- [刀身・斬撃・被弾Prefab](../Prefabs/Effects)、[発光Material](../Art/Materials/Combat)、[URPシェーダー](../Art/Shaders/XenoSteelCombatGlow.shader)
+- [戦闘演出の実行](../Scripts/Combat/XenoSteelAttackPresentation.cs)、[刀身調整](../Scripts/Combat/XenoSteelBeamBlade.cs)、[ダメージ表示](../Scripts/Combat/UI)、[Player1 Unit](../Prefabs/Units/Player1%20Unit.prefab)、[Enemy Unit](../Prefabs/Units/Enemy%20Unit.prefab)、[Battle_001](../Scenes/Battle/Battle_001.unity)
+- [演出調整手順](COMBAT_PRESENTATION_GUIDE.md)、[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、本記録、下記のPNG 4枚
+
+### 仕様上の変更点
+
+共通SkillDataの射程2、幅1、単体、EN40、威力100を使用する。攻撃演出は機体別に差し替え可能。ダメージ適用は既存のImpact Timeと適用済みガードを利用する。提供クリップにAnimation Eventはない。素材や接続点が空欄のときはその表示を省略し、指定クリップを再生できないときも既存の適用経路でターンが進む。視界外の敵には被弾位置とダメージ数字を生成しない。ユニットのワールド位置とグリッド座標は実測で維持を確認した。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11、Battle_001を作業用コピーでバッチPlay Mode実行。60 fps相当の時間刻みで **64項目成功、失敗0**。
+
+作業前からあるTMP設定、フォント、PlayerTest_Data、Player1 UnitのモデルとPopupPointの高さ、Battle_001のローカル編集を含む構成でも同じ64項目が成功した。この構成で相手側のDamage Canvas指定が空欄の場合も数字が表示された。これらのローカル編集と空のWeaponsフォルダーの.metaはコミット対象外とした。
+
+| 対象 | 結果 |
+| --- | --- |
+| リグと再生 | 30パスが共通Idleと同一で、味方2機のGenericリグに一致。専用クリップの再生、腕への追従、刀身の伸縮、軌跡、攻撃後のIdle、生成物の片付けを確認。別クリップをAttackSlotに一時指定して、同じスキルのENとダメージで実行できることを確認。 |
+| 射程1・2 | 同じ行に1マス、2マス離して試験。それぞれ命中時刻0.495に対して正規化時刻0.500でHP600→500、`UnitAttacked`、被弾Prefabと数字の生成を同フレームで確認。ENは500→460、次ターンへの移行は1回。画面で発光と被弾を確認。 |
+| 視界外と素材欠落 | 非表示の対象でもHP適用は1回。被弾エフェクトと数字は生成されない。Unit範囲攻撃に非表示の敵を混ぜ、見えている対象だけに数字が出ることを確認。Blade Socketと演出素材の欠落、攻撃Clipの欠落時もEN・効果・ターン移行は各1回。 |
+| 回帰 | 501セルと4機の初期化、日本語のスキル表示、開始時のカメラ中央寄せ、演出中の対象連打・スキル切替・手動Radar・ターン終了の抑止、CellとNoneスキル、通常のRadar、敵AIのターンと次ラウンド、Move→Idle、撃破除外とDestroy→破棄を確認。 |
+
+**実行画面**　[右腕の刀身](../../../Docs/Screenshots/Ver6/Range1_Windup.png) ・ [射程1の被弾](../../../Docs/Screenshots/Ver6/Range1_Impact.png) ・ [射程2の被弾](../../../Docs/Screenshots/Ver6/Range2_Impact.png) ・ [刀身格納後](../../../Docs/Screenshots/Ver6/Range1_Recovery.png)
+
+盤面とUIのイベントを試験コードから実行し、バッチ環境に仮想キーボードとマウスを追加した。初期化時に仮想キーボードが登録される前の1フレームでTBSFのGUIControllerに例外が出た。登録後の試験は継続できた。試験中だけ敵の配置・HP・可視状態と一部の演出設定を変更した。勝敗後の保存とシーン遷移は結果ハンドラーを止めて除外した。画像は実際のシーンとUIを1920×1080で描画し、斜め見下ろしの角度を使って撮影時の位置と距離を調整した。仮素材は使用していない。
+
+### 既知の問題・未確認
+
+- 命中フレームの刀身中心線とHit Socketの最短距離は、コミット対象の構成では射程1で約0.19、射程2で約1.10ワールド単位。ローカルのモデル高さを含む構成では約0.50と約1.19。射程2ではダメージと被弾は合うが、刀身が相手に届かないように見える。盤面配置の変更は行っていない。
+- 効果音は未提供。実マウスでの連続操作、全方向・全ズームと遮蔽物の組み合わせ、ビルド版、他シーン、最終撃破からの保存・画面遷移は未確認。
+
+### 制作者が行う手動作業
+
+1. UnityでBattle_001を開き、手元の調整を含めたアスターの接地と右腕の刀身位置を確認する。射程1・2は複製シーンで敵を同じ行か列に一時配置し、Gameビューで刀身、軌跡、被弾、ダメージ数字、次ターンを確認する。
+2. BeamBlade PrefabのXenoSteelBeamBladeで色、長さ、太さ、発光強度を調整する。腕に対する向きはBeam Axis、軌跡はBeamSlashのTrail Renderer、火花の位置はEnemy UnitのHit Socketで調整する。出現・斬撃・消滅とダメージの時刻はAsterBeamSaberの演出データを使用する。
+3. 射程2で接触して見える演出を採用する場合は、Blenderで共通リグの階層を保って踏み込みと斬り方向を調整し、Unityで射程1・2の見え方を再確認する。現在の素材は追加のBlender作業なしで再生できる。
+4. 提供した効果音を使用する場合は、演出データのSoundsにClipとTimeを指定し、展開・振り・命中の音量と余韻を盤面で確認する。
+
+### 次の開発候補
+
+制作者の確認結果に応じた射程2の見た目と効果音の調整、初任務の通しプレイ。

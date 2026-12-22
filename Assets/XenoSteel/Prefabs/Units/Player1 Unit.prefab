@@ -291,8 +291,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   visualRoot: {fileID: 2899289903920324492}
   animator: {fileID: 6593998053860112919}
-  overrides: []
+  overrides:
+  - skill: {fileID: 11400000, guid: d6d91781a1ae86c4e833ee1d982eb0c0, type: 2}
+    presentation: {fileID: 11400000, guid: dd911be6d4ddb9c41bd26557dcd2eafb, type: 2}
   weaponSocket: {fileID: 5826727245521824379}
+  bladeSocket: {fileID: 397958658063621638}
   effectSocket: {fileID: 0}
   hitSocket: {fileID: 2640095526288681978}
 --- !u!114 &3879237640903196162
@@ -1018,7 +1021,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: d331b6c20470bc74186860b2fc87e3fe, type: 2}
+      objectReference: {fileID: 22100000, guid: d4d284e38d9cad849bf2989726cf57e6, type: 2}
     - target: {fileID: 5866666021909216657, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
       propertyPath: m_CullingMode
       value: 0
@@ -1028,6 +1031,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
+--- !u!4 &397958658063621638 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1111780701601929600, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
+  m_PrefabInstance: {fileID: 785882407834371974}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &964538465034117229 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}

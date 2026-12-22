@@ -5202,6 +5202,7 @@ GameObject:
   - component: {fileID: 269476188}
   - component: {fileID: 269476187}
   - component: {fileID: 269476186}
+  - component: {fileID: 269476190}
   m_Layer: 5
   m_Name: DamagePopupCanvas
   m_TagString: Untagged
@@ -5272,6 +5273,18 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &269476190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 269476185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5de8a97050f4b71982c87b9cb7fc46d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!224 &269476189
 RectTransform:
   m_ObjectHideFlags: 0

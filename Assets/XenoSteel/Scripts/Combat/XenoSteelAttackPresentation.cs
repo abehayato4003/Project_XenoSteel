@@ -24,6 +24,7 @@ namespace XenoSteel.Combat
 
         [Header("接続点")]
         [SerializeField] private Transform weaponSocket;
+        [SerializeField] private Transform bladeSocket;
         [SerializeField] private Transform effectSocket;
         [SerializeField] private Transform hitSocket;
 
@@ -63,9 +64,11 @@ namespace XenoSteel.Combat
 
             var instances = new List<GameObject>();
             GameObject weapon = null;
+            XenoSteelBeamBlade blade = null;
             GameObject effect = null;
             AudioSource audioSource = null;
             float previous = -1f;
+            var mount = data.useBladeSocket ? bladeSocket : weaponSocket;
 
             void Tick(float progress)
             {
@@ -73,13 +76,23 @@ namespace XenoSteel.Combat
                     return;
 
                 if (previous < data.weaponShowTime && progress >= data.weaponShowTime &&
-                    progress < data.weaponHideTime && data.weaponPrefab != null && weaponSocket != null)
+                    progress < data.weaponHideTime && data.weaponPrefab != null && mount != null)
                 {
-                    weapon = Attach(data.weaponPrefab, weaponSocket);
+                    weapon = Attach(data.weaponPrefab, mount, data.useBladeSocket);
                     instances.Add(weapon);
+                    if (data.useBladeSocket)
+                        weapon.TryGetComponent(out blade);
                 }
                 if (weapon != null && progress >= data.weaponHideTime)
                     weapon.SetActive(false);
+                else if (blade != null)
+                {
+                    float extension = data.bladeExtendDuration > 0
+                        ? Mathf.Clamp01((progress - data.weaponShowTime) / data.bladeExtendDuration) : 1f;
+                    float retraction = data.bladeRetractDuration > 0
+                        ? Mathf.Clamp01((data.weaponHideTime - progress) / data.bladeRetractDuration) : 1f;
+                    blade.SetExtension(Mathf.Min(extension, retraction));
+                }
 
                 if (previous < data.effectStartTime && progress >= data.effectStartTime &&
                     progress < data.effectStopTime && data.attackEffectPrefab != null)
@@ -89,7 +102,7 @@ namespace XenoSteel.Combat
                         ? socket.effectSocket : effectSocket;
                     if (origin != null)
                     {
-                        effect = Attach(data.attackEffectPrefab, origin);
+                        effect = Attach(data.attackEffectPrefab, origin, data.useBladeSocket);
                         instances.Add(effect);
                     }
                 }
@@ -121,15 +134,14 @@ namespace XenoSteel.Combat
                     {
                         foreach (var target in targets)
                         {
-                            if (!XenoSteelUnitVisibility.CanPresent(target))
+                            if (target == null || target.Health <= 0 || !XenoSteelUnitVisibility.CanPresent(target))
                                 continue;
 
                             var receiver = ((Component)target).GetComponent<XenoSteelAttackPresentation>();
                             if (receiver != null && receiver.hitSocket != null)
                             {
                                 var point = receiver.hitSocket;
-                                // 撃破時にも残りの演出時間だけ表示する。
-                                instances.Add(Instantiate(data.hitEffectPrefab, point.position, point.rotation));
+                                instances.Add(Attach(data.hitEffectPrefab, point, true));
                             }
                         }
                     }
@@ -157,8 +169,16 @@ namespace XenoSteel.Combat
             }
         }
 
-        private static GameObject Attach(GameObject prefab, Transform socket)
+        private static GameObject Attach(GameObject prefab, Transform socket, bool preserveSize)
         {
+            if (preserveSize)
+            {
+                // 発生点の位置と回転に追従し、FBXのボーン倍率をPrefabの寸法に含めない。
+                var visual = Instantiate(prefab, socket.position, socket.rotation);
+                visual.transform.SetParent(socket, true);
+                return visual;
+            }
+
             var instance = Instantiate(prefab, socket, false);
             instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             return instance;
@@ -210,6 +230,7 @@ namespace XenoSteel.Combat
             var clip = data.attackAnimation;
             if (animator == null || !animator.isActiveAndEnabled ||
                 animator.runtimeAnimatorController == null || clip == null ||
+                Array.IndexOf(animator.runtimeAnimatorController.animationClips, clip) < 0 ||
                 string.IsNullOrEmpty(trigger) ||
                 !Array.Exists(animator.parameters, p => p.type == AnimatorControllerParameterType.Trigger &&
                                                       p.name == trigger))

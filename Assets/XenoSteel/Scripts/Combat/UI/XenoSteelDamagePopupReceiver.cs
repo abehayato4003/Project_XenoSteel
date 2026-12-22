@@ -46,17 +46,28 @@ namespace XenoSteel.Combat.UI
 
             if (damageCanvas == null)
             {
+                var sceneCanvas = FindFirstObjectByType<XenoSteelDamagePopupCanvas>();
+                if (sceneCanvas != null)
+                    damageCanvas = sceneCanvas.GetComponent<Canvas>();
+            }
+
+            if (damageCanvas == null)
+            {
                 Debug.LogWarning(
                     $"Damage Canvas is not assigned on {gameObject.name}.");
                 return;
             }
+
+            Camera camera = Camera.main;
+            if (camera == null)
+                return;
 
             Vector3 worldPosition = popupPoint != null
                 ? popupPoint.position
                 : transform.position + Vector3.up;
 
             Vector2 screenPosition =
-                Camera.main.WorldToScreenPoint(worldPosition);
+                camera.WorldToScreenPoint(worldPosition);
 
             RectTransform canvasRect =
                 damageCanvas.GetComponent<RectTransform>();

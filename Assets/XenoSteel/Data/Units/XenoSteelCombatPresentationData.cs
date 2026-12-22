@@ -35,8 +35,11 @@ namespace XenoSteel.Combat
 
         [Header("武器")]
         public GameObject weaponPrefab;
+        public bool useBladeSocket;
         [Range(0, 1)] public float weaponShowTime;
         [Range(0, 1)] public float weaponHideTime = 1f;
+        [Range(0, 1)] public float bladeExtendDuration;
+        [Range(0, 1)] public float bladeRetractDuration;
 
         [Header("武器または機体のエフェクト")]
         public GameObject attackEffectPrefab;

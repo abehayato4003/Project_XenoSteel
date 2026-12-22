@@ -17,6 +17,7 @@
 | --- | --- | --- |
 | Idle | Base Layerの初期状態。移動後に戻る | UnitのUn Mark As Movingに `MoveEnd`、Delay 0 ms |
 | Move | 移動コマンド開始から終了まで | UnitのMark As Movingに `MoveStart`、Delay 0 ms |
+| Attack | Idleから `AttackTrigger` で入り、Exit Time 1でIdleへ戻る | スキルのNormalMotionから開始 |
 | Destroy | Any Stateから一度再生 | UnitのMark As Destroyed Fnに `Destroy`、Delay 875 ms |
 
 3つのHighlighterのAnimatorには同じモデルAnimatorを割り当てる。撃破時は既存のTBSFフローで戦闘上の除外が先に行われ、演出待ちのあとにGameObjectが破棄される。試聴だけなら、Play Modeで対象のAnimatorを選び、Parametersの`Destroy` Triggerを押す。試聴時は演出の終端姿勢で止まる。通常の撃破を実際に確認するには、検証用に複製したBattle_001で味方がもう1機残った状態でアスターを撃破する。
@@ -27,12 +28,14 @@
 | --- | --- |
 | `Hand.r/HandWeapon.r` | Attack PresentationのWeapon Socketに接続。武器Prefabの原点をグリップにする |
 | `Hand.l/HandWeapon.l` | 左手の武器接続候補。左手装備を採用するときにWeapon Socketを差し替える |
-| `Hand.r/Blade.r`、`Hand.l/Blade.l` | 手に追従する刀身の起点候補。恒久的な用途を決める前に位置と向きを確認 |
+| `Hand.r/Blade.r`、`Hand.l/Blade.l` | アスターのBlade Socketは右側の `Blade.r`。左側は別の演出で使用する場合の候補 |
 | `Chest` | Attack PresentationのHit Socketに接続 |
 | `ChestThruster` | 胴体の噴射演出候補 |
 
-上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器Prefabの `XenoSteelWeaponSocket.effectSocket` に銃口または刀身の起点を設定する。手に直接出す演出を採用した場合は、機体のEffect Socketに使用するノードを指定する。現在のEffect Socketは空欄。アスターのArmatureはUnity上でスケール100なので、武器はアタッチ時のワールド寸法を確認し、必要に応じて武器Prefabの子でスケール・回転を補正する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。
+上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器Prefabの `XenoSteelWeaponSocket.effectSocket` に銃口または刀身の起点を設定する。BeamBladeはTipを登録し、そこから軌跡を生成する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。アスターのArmatureはUnity上でスケール100。Use Blade Socketを指定した演出と被弾エフェクトはボーンの倍率を補正する。手持ち武器はアタッチ時のワールド寸法を確認し、必要に応じて武器Prefabの子でスケール・回転を補正する。
 
 ## 攻撃クリップの追加
 
-旧 `アーマチュア|Aster_BeamSaber` は旧アスター専用のバインディングを使う。現行 [BeamSaber.asset](../Data/Units/PresentationData/BeamSaber.asset) は既存SimpleMotionで表示ルートを0.20だけ前に出し、0.30秒で往復させる。命中時刻は正規化0.50。新しい攻撃素材ができたら、共通リグのボーンパスを確認した上で専用のNormalMotionとTriggerを [演出ガイド](COMBAT_PRESENTATION_GUIDE.md) の手順で接続する。命中はImpact Timeを使う。
+提供された [Aster_BeamSaber.fbx](../Art/Animations/Aster/Aster_BeamSaber.fbx) は `Scene` テイクの1～25フレーム、24 fps、1秒。Generic、No Avatar、Preserve Hierarchyオン、Optimize Game Objectsオフ。クリップ名を `Aster_BeamSaber` とし、Loop Timeをオフ、ルート回転・垂直・水平変位はBake Into Poseにする。共通Idleと30本の変換パスが一致する。
+
+`HumanoidMech.controller` のAttackに差し替え用の `AttackSlot` を配置している。アスターの `Aster.overrideController` はこのスロットを `Aster_BeamSaber` に差し替える。別機体では同じベースControllerを持つOverride Controllerを作り、AttackSlotにその機体のClipを指定する。機体のOverridesから参照するNormalMotionにも同じClipを登録し、`AttackTrigger` とImpact Timeを設定する。具体例は[戦闘演出ガイド](COMBAT_PRESENTATION_GUIDE.md)を参照。
