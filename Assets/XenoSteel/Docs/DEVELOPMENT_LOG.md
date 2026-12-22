@@ -240,3 +240,65 @@ Unity 6000.0.41f1の作業用コピーで[Battle_001](../Scenes/Battle/Battle_00
 ### 次の開発候補
 
 アスターの武器・斬撃・被弾・効果音の実素材調整と初任務の通しプレイ。今回はタスク04まで。
+
+
+## Ver.5 最新アスターと共通リグの導入（開発タスク05）
+
+**実装日**　2026-12-22
+
+### 開発目的
+
+Battle_001のアスターを制作者が追加したモデルとPBRテクスチャへ移行し、後続の人型機体でも同じボーン階層、モーションとAnimator Controllerを利用できるようにする。
+
+### 実装内容
+
+- Battle_001はPlayer1 Unitを2機配置。一方には向きのシーンオーバーライドがある。旧表示子は `Prefabs/Units/Mechs/Aster/アスター.prefab` と同フォルダのFBX、`AsterController.controller` に依存し、別の `Art/Models/FBX/アスター.fbx` はその参照経路に含まれない。
+- `Art/Models/Mechs/Aster/Aster.fbx` をPrefabの `Aster Visual/Aster` に配置。Scale Factor 1、Generic Avatarをモデルから生成、Optimize Game Objectsオフ。子モデルの一様スケール0.75、Y位置−0.041、Y回転0°。Unitの向き、可視性、攻撃演出は表示ルートの参照を使う。
+- 11個のSkinnedMeshRendererの埋め込みMaterial `Shared_texture` を `Aster_Shared.mat` へリマップ。制作者のSubstance Painter出力4枚をBase Map、Metallic R／Smoothness A、Normal Map、Emissionへ設定。
+- 3本のFBXを `Art/Animations/Common/HumanoidMech` から参照。Preserve Hierarchyで `アーマチュア.001/Root/Hip` 以下のクリップのパスをモデルと一致させ、共通Animator ControllerのIdle・Move・Destroyへ接続。
+- 発生点候補として `HandWeapon.r/l`、`Blade.r/l`、`ChestThruster` を確認。Weapon Socketは `HandWeapon.r`、Hit Socketは `Chest`、Effect Socketは空欄。武器とエフェクトを接続する手順を運用書に記載。
+
+### 変更した主要ファイル
+
+- [Player1 Unit.prefab](../Prefabs/Units/Player1%20Unit.prefab)、[Aster.fbxとインポート設定](../Art/Models/Mechs/Aster)、[PBRテクスチャ](../Art/Textures/Mech/Aster)、[Aster_Shared.mat](../Art/Materials/Mech/Aster/Aster_Shared.mat)
+- [共通アニメーションとAnimator Controller](../Art/Animations/Common/HumanoidMech)、[BeamSaber.asset](../Data/Units/PresentationData/BeamSaber.asset)
+- [機体インポート手順](MECH_IMPORT_GUIDE.md)、[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)、[戦闘演出ガイド](COMBAT_PRESENTATION_GUIDE.md)、[現在の実装状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)
+
+### 仕様上の変更点
+
+- Idleは既定状態。MoveはTBSFの移動開始・終了フックに従って切り替える。Destroyは既存の撃破フックで開始し、戦闘上の除外後に0.875秒の演出時間を取り、Unityオブジェクトを破棄する。グリッド移動はTBSFが行う。
+- 旧斬撃クリップは旧モデルのボーンパス用。今回は既存のSimpleMotionで表示ルートだけを最大0.20前進させ、0.30秒の往復の中央で命中させる。スキルの威力、EN、射程、対象決定とターンの進み方は従来のデータと経路を使用する。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1の作業用コピーで、コミット対象を反映した [Battle_001](../Scenes/Battle/Battle_001.unity) をDirect3D 11のバッチPlay Modeで実行。**169項目成功、失敗0**。従来の画面寸法や入力制限の確認を含む。
+
+| 対象 | 確認結果 |
+| --- | --- |
+| モデル・接地・向き | 味方2機で新モデルを表示し、正面と移動時の旋回を画面で確認。初期操作機は高さ約1.97、水平最大寸法約1.06、最低頂点はセル原点より約0.004上。クリック用マーカーの幅・奥行き1.2とセルの移動判定を確認。 |
+| マテリアル | 11個のレンダラーがURP/Litと4枚のPBRテクスチャを参照。正面と盤面の描画でベース色、反射、発光を確認。 |
+| Idle・Move・Destroy | Idleはループ再生時間が進み、300本の変換カーブは全て値が一定。盤面の移動でMoveに入り、Hipの姿勢差は約29.4°。到着セルでIdleへ復帰。味方1機に致死ダメージを与え、戦闘上即時に除外された後、Destroyが正規化時刻0.99まで進んでからGameObjectを破棄することを確認。 |
+| 戦闘とターン | ユニット・セルのクリックイベントから移動。Unit・Cell・Noneの発動と消費、スキル実行中の入力制限、行動終了と次ラウンドを確認。ビームサーベルでEN450→410、敵HP600→500、命中1回。 |
+| 視界・索敵・UI・カメラ | 視界外の敵の非表示、敵ターン中の機体とマーカーの表示一致、手動Radar、精度と最終確認位置、ミニマップと全体図、日本語スキル名・HP・EN・行動終了、味方ターン開始の中央寄せ、移動中のカメラ挙動を確認。 |
+| 依存関係 | Unityの依存関係取得でBattle_001から新FBXを解決し、旧アスターの2つのFBX、旧Prefabと旧Controllerへの参照が外れたことを確認。旧試験シーン `XenoSteel_TestBattle` と `Tets` には旧参照が残る。 |
+
+**実行画面**　[待機時の盤面](../../../Docs/Screenshots/Ver5/Idle.png) ・ [機体の正面](../../../Docs/Screenshots/Ver5/AsterDetail.png) ・ [移動中](../../../Docs/Screenshots/Ver5/Move.png) ・ [撃破中](../../../Docs/Screenshots/Ver5/Destroy.png)
+
+画面は1920×1080のRenderTextureに実際のシーンとUIを描画した。正面と撃破の画面のみ撮影用に視点を調整した。盤面とUIのイベントを検証コードから呼び、必要時に仮想キーボードとマウスを補った。場面に応じて敵位置・可視性・HP・EN・装備・索敵状態を一時設定。進行保存を避けるため結果ハンドラーを試験中のみ停止し、勝敗後のシーン遷移を除外した。試験用の変更を本編アセットへ保存せず、仮素材は使用していない。
+
+### 既知の問題・未確認
+
+- 提供されたIdleは固定姿勢。動く待機を使う場合は共通リグのIdle Actionを制作者が書き出し直す。
+- 発光や金属反射の好み、武器の握りと刀身の実素材、最後の1機の撃破と勝敗遷移、実マウス入力、ビルド版、他シーン、全地形での干渉は未確認。
+- 作業前からのTMP設定、フォント、PlayerTest_DataとBattle_001の差分は手元に保持し、コミットから除外した。4件を含む検証用コピーでも同じ169項目が成功し、失敗0。
+
+### 制作者が行う手動作業
+
+1. Unityで `Assets/XenoSteel/Scenes/Battle/Battle_001.unity` を開いてPlayし、味方2機の足元と向き、ターンごとのカメラ、実マウスでの移動・スキル・行動終了を確認する。自動的に両機のPrefab変更が反映される。
+2. Animatorウィンドウで `Player1 Unit/Aster Visual/Aster` を選び、移動でIdle → Move → Idleを確認する。DestroyはPlay中のAnimatorのTriggerか、検証用のBattle_001で味方2機のうち1機を実際に撃破して確認する。
+3. Idleを動かす場合はBlenderで共通リグのActionを確認し、`Humanoid_Idle.fbx` にベイクして上書きする。Unityでテイクのフレーム範囲、Loop Time、対応するボーンパスを再確認する。固定姿勢を採用する場合は現在の素材を使用できる。
+4. 攻撃素材を追加するときは、BlenderとUnityで右手の `HandWeapon.r` の向き・寸法を確認し、グリップ原点の武器Prefabと発生点を接続する。最新版リグの攻撃ClipができたらAnimatorと専用演出データを設定し、Impact Timeを合わせる。
+
+### 次の開発候補
+
+武器・攻撃アニメーション・被弾・効果音の実素材接続、初任務の通しプレイ。

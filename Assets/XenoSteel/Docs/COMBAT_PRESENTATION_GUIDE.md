@@ -2,9 +2,13 @@
 
 基準は Unity 6000.0.41f1、URP、`Assets/XenoSteel/Scenes/Battle/Battle_001.unity`。以下のパスは `Assets/XenoSteel/` からの相対表記。
 
-## まず既存の斬撃を確認する
+## 現行アスターの再生設定
 
-`Player1 Unit` の1枠目は `Data/Units/Skills/Aster_BeamSaber.asset`。Line、射程2、幅1、単体、EN40、DamageEffectのpower 100。共通演出は `Data/Units/PresentationData/BeamSaber.asset`。攻撃モーションと命中処理は既存素材で試せる。武器・刀身・被弾・効果音の本番素材と接続点は未設定。
+Ver.5のBattle_001では、最新アスターと共通Genericリグを使用する。インポート、Animator、接続点は[機体の導入手順](MECH_IMPORT_GUIDE.md)と[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)を参照。下記のNormalMotion設定は旧アスターの制作例。
+
+## まずビームサーベルを確認する
+
+`Player1 Unit` の1枠目は `Data/Units/Skills/Aster_BeamSaber.asset`。Line、射程2、幅1、単体、EN40、DamageEffectのpower 100。共通演出は `Data/Units/PresentationData/BeamSaber.asset`。Ver.5ではSimpleMotionで表示ルートを0.20だけ前へ出し、0.30秒で往復させる。正規化時刻0.50で命中。Weapon Socketは右手、Hit Socketは胸に接続済み。武器・刀身・被弾・効果音の本番素材は未設定。
 
 | 制作するもの | 最小構成 | 用途 |
 | --- | --- | --- |
@@ -22,13 +26,13 @@
 2. 手のボーン配下に握り位置、胴体に被弾位置を作る。固定砲なら機体に銃口を追加。武器にはグリップを原点として刀身・銃口の起点を作る。子ボーン、Empty、インポート後の空GameObjectのいずれでもよい。名前は任意。Unity側で接続点のローカル+Zを射出方向、+Yを上に合わせる。
 3. FBXは選択物のみを出力。機体はMesh、Armature、必要なEmpty、アニメーションのベイクを含める。末端ボーンの自動追加はオフ。非変形ボーンの接続点を使う場合は変形ボーン限定を外す。別FBXのモーションも同じ階層と基準姿勢で出力する。武器は別ファイルにしてメッシュと発生点を含める。
 4. Unityでスケールと正面を既存機に合わせる。RigはGeneric、Optimize Game Objectsはオフ、AnimationはImport Animationをオン。攻撃の範囲を切り出し、Loop Timeはオフ。AnimatorのApply Root Motionもオフ。モーション別FBXは同一機体のAvatarと階層を照合する。
-5. アスターで実際に参照しているのは `Prefabs/Units/Mechs/Aster/アスター.fbx` の `アーマチュア|Aster_BeamSaber`（0～20フレーム、約0.833秒）。同名の別FBXと取り違えない。
+5. Ver.4までのアスターで参照していたのは `Prefabs/Units/Mechs/Aster/アスター.fbx` の `アーマチュア|Aster_BeamSaber`（0～20フレーム、約0.833秒）。同名の別FBXと取り違えない。
 
 ## 2．Animator Controller
 
 - Base Layerの初期状態を待機にする。Trigger型のパラメーターを追加し、待機から攻撃への遷移条件に指定。Has Exit Timeはオフ、Transition Durationはまず0にする。
 - 攻撃StateのMotionに、演出データのAttack Animationと同じClipを指定。Speedはまず1。攻撃から待機へはHas Exit Timeオン、Exit Time 1で戻す。攻撃の途中で別Stateへ抜ける条件は外す。
-- 既存の `Prefabs/Units/Mechs/AsterController.controller` は `Aster_Rest → Aster_BeamSaber → Aster_Rest`、Triggerは `AttackTrigger`。移動Stateへの条件なし遷移は解除済み。
+- 旧 `Prefabs/Units/Mechs/AsterController.controller` は `Aster_Rest → Aster_BeamSaber → Aster_Rest`、Triggerは `AttackTrigger`。移動Stateへの条件なし遷移は解除済み。
 - **Animation Eventの追加は不要。** 効果の発生元は演出データのImpact Timeだけ。旧OnAttackTimingは互換用で何も実行しない。ClipやPrefabにダメージを別途適用するスクリプトを付けない。
 
 ## 3．PrefabとInspector
@@ -53,7 +57,7 @@
 
 ### ビームサーベルの入力例
 
-下表の素材と時刻は制作例。既存の共通データではNormalMotion、Trigger、Clip、Impact Timeを設定済み。
+下表の素材と時刻は制作例。NormalMotionを使う機体の入力例として読む。現行アスターの共通データはSimpleMotion。
 
 | 項目 | 例 |
 | --- | --- |
@@ -69,7 +73,7 @@
 
 テスト用の変更は複製したシーンやデータで行う。Play中にScriptableObjectを直接編集すると終了後にも値が残る場合がある。
 
-1. **単体**　アスターと敵を同じ行または列で1～2マス離して配置。演出を見るため敵HPを100より大きくしたテスト用機体も用意する。1枠目を押し敵を選択。Animatorで攻撃Stateに入り、中間でHPが1回減ること、無装甲の敵なら100ダメージ、ENが40減ることを確認する。再度その機体のターンで攻撃できることも見る。
+1. **単体**　アスターと敵を同じ行または列で1～2マス離して配置。演出を見るため敵HPを100より大きくしたテスト用機体も用意する。1枠目を押し敵を選択。表示ルートが前に出て元へ戻り、中間でHPが1回減ること、無装甲の敵なら100ダメージ、ENが40減ることを確認する。再度その機体のターンで攻撃できることも見る。
 2. **入力**　振り始めから終了まで対象連打、移動、他スキル、手動Radar、ターン終了ボタンとMキーを試す。割り込みがなく、通常終了で次の1機へ進むこと。EN不足時は消費も進行もないこと。
 3. **共有**　2機に同じSkillDataを持たせ、一方だけPrefab VariantのOverridesに別の演出を割り当てる。威力とコストが変わらず見た目だけが変わること。武器の追従、刃の向き、音量、火花の位置と残留物をGameビューとHierarchyで確認する。
 4. **範囲**　スキルの複製をUnit、Circle、AllInRangeにし、敵2体と味方を範囲に入れる。攻撃1回、各敵のHP変化1回、味方は無傷、ENは1回分。Lineでも向きと幅を確認する。

@@ -1,4 +1,4 @@
-﻿# 現在実装されている機能
+# 現在実装されている機能
 
 > 調査基準: `XenoSteel/Scripts`、`XenoSteel/Data`、シーン・Prefabの構成を確認した結果。ROADMAPとGameDesign/FolderCompositionは方向性や予定の把握に使い、実装済み判定は現行コードとUnityアセットを基準にした。TBSF配下のExample/Tutorial/Sampleはゲーム機能として数えていない。
 
@@ -149,6 +149,15 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - [Battle_001](../Scenes/Battle/Battle_001.unity)の操作機は琥珀、他の味方は象牙、視認できる敵は赤の四隅で示す。敵のマーカーは機体の表示許可に従い、敵移動中の表示専用状態ではクリックを受けない。
 - 市街地セルの上面に、移動可能範囲と射程を半透明の青灰、経路とホバーを濃い青灰、攻撃対象と効果範囲を赤で表示。TBSFの既存イベントで[専用Material](../Art/Materials/Battlefield)を切り替える。判定・視界・Fog・索敵・AIの変更はない。
 - UnityのバッチPlay Modeで味方の切替、501セルと既存判定の照合、スキル3種、表示解除、敵の可視性とVer.3の回帰を確認。実マウス、ビルド版や他シーン、全地形・ズーム段階での遮蔽とちらつきは未確認。[画面記録](../../../Docs/Screenshots/Ver4)と[検証条件・調整手順](DEVELOPMENT_LOG.md)を参照。
+
+## Ver.5　最新アスターと共通リグの導入（開発タスク05、2026-12-22）
+
+- [Battle_001](../Scenes/Battle/Battle_001.unity)の味方2機は [Player1 Unit](../Prefabs/Units/Player1%20Unit.prefab) 経由で制作済みの `Aster.fbx` とURP/LitのPBRマテリアルを使用する。Battle_001の依存関係から旧アスターPrefab・FBX・Controllerが外れたことを確認。旧アセットは試験シーンでの参照を含めて保管。
+- 共通GenericリグのAnimatorでIdle・Move・Destroyを再生。提供されたIdleは固定姿勢のループ。移動と撃破のトリガーはTBSFの既存AnimationHighlighterから接続した。
+- ビームサーベルは既存SimpleMotionを使用し、0.30秒の往復中に命中を適用。右手の `HandWeapon.r` と胴体の `Chest` を演出基盤の接続点に指定。新リグ用攻撃Clip、武器Prefab、刀身・被弾エフェクト、効果音は素材待ち。
+- UnityのバッチPlay Modeで169項目成功。表示、PBR、姿勢と接地、移動・撃破、Unit・Cell・Noneスキル、ターン、視界・索敵、カメラ、UIを確認した。実入力、最終撃破からの結果保存とシーン遷移、ビルド、他シーンは未確認。[画面記録](../../../Docs/Screenshots/Ver5) ・ [検証条件と残作業](DEVELOPMENT_LOG.md#ver5最新アスターと共通リグの導入開発タスク05)
+- 新機体を追加する場合は[モデルとPrefab](MECH_IMPORT_GUIDE.md)、[共通リグとアニメーション](HUMANOID_MECH_ANIMATION_GUIDE.md)を参照。
+
 
 # 次の開発方針
 

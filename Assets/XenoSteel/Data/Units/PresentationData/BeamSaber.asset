@@ -12,10 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2de80e4d04f8ea4aac9d203cd480ade, type: 3}
   m_Name: BeamSaber
   m_EditorClassIdentifier: 
-  presentationType: 2
-  animatorTriggerName: AttackTrigger
-  attackAnimation: {fileID: -2637507521776971925, guid: a28b44b913a0c5041af95361cf34ea76, type: 3}
-  attackDistance: 0.5
-  attackDuration: 0.15
-  attackEffectPrefab: {fileID: 0}
+  presentationType: 1
+  animatorTriggerName: 
+  attackAnimation: {fileID: 0}
+  attackDistance: 0.2
+  attackDuration: 0.3
   impactTime: 0.5
+  weaponPrefab: {fileID: 0}
+  weaponShowTime: 0
+  weaponHideTime: 1
+  attackEffectPrefab: {fileID: 0}
+  effectStartTime: 0
+  effectStopTime: 1
+  hitEffectPrefab: {fileID: 0}
+  sounds: []
