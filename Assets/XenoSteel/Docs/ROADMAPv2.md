@@ -11,6 +11,7 @@
 5. **最新アスターと共通リグ（Ver.5・タスク05）**　Battle_001の味方2機に制作済みのアスターを接続。URP/Litと共通GenericリグでIdle・Move・Destroyを使用する。[機体導入手順](MECH_IMPORT_GUIDE.md)と[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)を参照。
 6. **アスターの近接攻撃演出（Ver.6・タスク06）**　専用クリップ、右腕の刀身、軌跡、被弾をBattle_001に接続。共通スキルの機体別演出設定と、効果音を後から登録できる構成を用意。[調整手順](COMBAT_PRESENTATION_GUIDE.md)と[検証結果](DEVELOPMENT_LOG.md)を参照。
 7. **武器装着と攻撃エフェクトの共通化（Ver.7・タスク07）**　武器Prefabの握り・発生点を使い、内蔵型、手持ち型、銃口などの発光を同じ演出処理で接続。刀身Prefabと武器Prefabを個別に指定する。[制作と設定手順](COMBAT_PRESENTATION_GUIDE.md)と[検証結果](DEVELOPMENT_LOG.md)を参照。
+   - **接続点の発生方向（Ver.7.1・タスク07.1）**　機体のBlade SocketとEffect Socket、武器のEffect Socketごとにローカル6方向を指定できる。
 8. **初任務の完成**　出撃から勝敗・ステージ遷移までを通して遊び、敵配置、難易度、演出テンポを調整する。
 
 通信傍受・妨害や詳細な情報戦、警戒は保留。既存の視界・Radar・AI判断は維持する。通信コード、CSV、仕様書、旧工程は再開時の資料として保存する。以下の旧工程番号や依頼文は現在の着手順を示さない。

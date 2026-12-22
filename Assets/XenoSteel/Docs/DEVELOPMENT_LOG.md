@@ -417,3 +417,43 @@ Unity 6000.0.41f1、Direct3D 11、Battle_001のバッチPlay Modeを60 fps相当
 ### 次の開発候補
 
 制作者が用意した武器素材への接続と初任務の通しプレイ。
+
+
+## Ver.7.1 接続点ごとのエフェクト発生方向の指定（開発タスク07.1）
+
+**実装日**　2026-12-22
+
+### 開発目的
+
+共有エフェクトを使う機体・武器ごとに、既存の接続点に対する発生方向をInspectorで選べるようにする。
+
+### 実装内容と仕様上の変更点
+
+- XenoSteelAttackPresentationにBlade DirectionとEffect Direction、XenoSteelWeaponSocketにEffect Directionを追加。+X、-X、+Y、-Y、+Z、-Zを選べる。+Zを列挙値0として既存データの向きを維持する。
+- 既存の内蔵刀身と独立した刀身の両方で、実際に接続するソケットのローカル軸へPrefabの+Zを回す。武器側の発生点から刀身・発光を生成する場合は武器のEffect Direction、機体へ直接接続する場合は機体側の設定を使用する。装着時の寸法補正にも回転後の軸を使う。
+- 軌跡の生成時はTipの回転を継承する。刀身に適用した方向補正を再適用しない。武器を手に合わせる計算とImpact Timeは従来の経路を使う。
+
+### 変更した主要ファイル
+
+- [XenoSteelAttackPresentation.cs](../Scripts/Combat/XenoSteelAttackPresentation.cs)、[XenoSteelWeaponSocket.cs](../Scripts/Combat/XenoSteelWeaponSocket.cs)
+- [Inspector操作手順](COMBAT_PRESENTATION_GUIDE.md)、[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、本記録
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11のバッチPlay ModeでBattle_001を60 fps相当で実行。Ver.7の回帰100項目と方向設定の追加37項目で **137項目成功、失敗0**。アスターの既存方式で6方向を試し、2機に同じBeamBladeを使って異なる方向を確認した。検証用の一時的な柄設定で手持ち刀身の+Yと-X、および銃口の-Zを確認した。機体の独立刀身とEffect Socketへのフォールバック、機体の発光も確認した。
+
+コミット対象の構成と、作業前からあるローカル編集を含む構成の両方で137項目が成功した。
+
+各試行で発生位置と軸、刀身の実測長1.30、Tipの位置と軌跡の回転、Gripと手の一致、生成物の片付けを検証。通常の攻撃はダメージ適用1回、HP600→500、EN500→460、次ターンへの移行を確認した。設定はInspectorと同じシリアライズプロパティから作業用コピー内で変更した。共通BeamBladeと接続点の設定を編集せず、方向補正用GameObjectは使用していない。本編へ試験用の柄や発光素材を追加していない。
+
+### 既知の問題・未確認
+
+実マウスでのInspector・戦闘操作、ビルド版、他シーン、最終撃破後の保存と遷移は未確認。バッチ環境では仮想キーボード登録前に既存TBSFのGUIControllerで例外が1回記録され、登録後の試験は継続した。
+
+### 制作者が行う手動作業
+
+Battle_001または複製したPlayer1 Unitを開き、XenoSteelAttackPresentationのBlade Directionを選ぶ。まず+Xで、右腕のBlade.rから刀身が出てTipを軌跡が追うことをGameビューで確認する。手持ち型は武器PrefabのXenoSteelWeaponSocketでEffect Directionを指定する。既存と同じ向きが必要な箇所は+Zを使う。Blenderでの追加作業は不要。
+
+### 次の開発候補
+
+制作者が用意した兵装素材で各発生点の向きを調整する。

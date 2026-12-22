@@ -52,7 +52,7 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 
 1. 空のGameObjectの子に武器FBXを配置し、Prefabにする。Prefab Modeでモデルの寸法と向きを確認する。表示用のPrefabなのでColliderや攻撃判定は不要。
 2. ルートにXenoSteelWeaponSocketを付け、インポートした `Grip` と `Emitter` を **Grip Socket** と **Effect Socket** に割り当てる。FBXに点がない場合は空のGameObjectを子階層に追加して設定する。Grip Socketが空欄の場合はPrefabルートの位置と回転を使用する。
-3. 機体の武器位置はXenoSteelAttackPresentationの **Weapon Socket** で指定する。既存のボーン軸からずらしたい場合は、その子に調整用の空GameObjectを作ってローカル位置と回転を設定し、Weapon Socketへ割り当てる。武器側の握りを調整するにはGrip SocketのTransform、刀身・発光の位置や向きはEffect SocketのTransformを編集する。
+3. 機体の武器位置はXenoSteelAttackPresentationの **Weapon Socket** で指定する。手に対する武器の位置・角度はWeapon SocketとGrip Socketで合わせる。刀身や発光の出る位置はEffect Socket、発生方向は下記のDirection欄で指定する。
 4. 攻撃開始時に武器の握り位置・回転が機体のWeapon Socketと一致する。刀身、軌跡、銃口エフェクト、被弾はそれぞれの発生点に追従し、装着時にFBXのボーン倍率をPrefabの寸法へ掛けない。被弾エフェクトは視認中の相手の外観に追従する。各表示は設定時刻で終了し、生成物と一時AudioSourceは演出終了時に破棄される。
 
 ## 4．SkillDataと演出データ
@@ -76,6 +76,19 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 - 独立した刀身は、手持ち型なら表示中の武器のEffect Socket、内蔵型なら機体のBlade Socketを使用する。内蔵型のBlade Socketが空欄の場合は機体のEffect Socketを使う。手持ち型で武器またはその発生点を使えない場合は刀身表示を省略する。
 - 刀身がある場合は刀身側のEffect Socketを軌跡などの起点として使う。そこが空欄なら武器側のEffect Socket、次に機体側のEffect Socketを使う。刀身先端から軌跡の位置をずらす場合は、Tip配下の調整用Transformを刀身側のEffect Socketへ割り当てる。
 
+### 接続点から発生する方向を指定する
+
+エフェクトPrefabの正面をローカル+Zとして制作する。各Direction欄で、実際に使う接続点のローカル軸から **+X、-X、+Y、-Y、+Z、-Z** を選ぶ。既定値は+Z。方向を変えるためのPrefab編集や空GameObjectの追加は不要。
+
+| 発生元 | Inspectorの欄 |
+| --- | --- |
+| 機体のBlade Socketから出る内蔵刀身 | 機体のXenoSteelAttackPresentationの **Blade Direction**。アスターの既存方式と独立したBlade Prefabの両方に適用 |
+| 機体のEffect Socketから出る発光や内蔵刀身 | 機体のXenoSteelAttackPresentationの **Effect Direction** |
+| 手持ち武器のEffect Socketから出る刀身や発光 | 武器のXenoSteelWeaponSocketの **Effect Direction** |
+| 刀身先端の軌跡 | Tipの回転に追従する。BeamBladeの **Effect Direction** は+Zのまま使うと、刀身側で選んだ向きがそのまま反映される |
+
+複製したPlayer1 UnitのXenoSteelAttackPresentationでBlade Directionを+Xにし、ビームサーベルを使う。刀身が `Blade.r` のローカル+Xに出て、軌跡が先端を追うことを確認する。手持ち型では武器PrefabのEffect Directionで同様に調整する。握りの位置・角度は従来のWeapon SocketとGrip Socketで合わせる。
+
 ### アスターのビームサーベルを調整する
 
 Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の時刻と伸縮時間はクリップ長に対する割合。1秒のクリップでは同じ数値を秒として読める。
@@ -91,7 +104,7 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 | Impact Time / Hit Effect Prefab | 0.495 / BeamHit |
 | Sounds | 空欄。素材提供後にClipと正規化時刻を指定 |
 
-1. `Prefabs/Effects/BeamBlade.prefab` をPrefab Modeで開き、ルートのXenoSteelBeamBladeで **Color、Length、Thickness、Emission** を調整する。LengthとThicknessはワールド単位。現在の刀身は長さ1.3、太さ0.11、発光強度2。刀身の向きは子の `Beam Axis` を回転して合わせる。発生位置を直す場合は機体のBlade Socketを確認する。
+1. `Prefabs/Effects/BeamBlade.prefab` をPrefab Modeで開き、ルートのXenoSteelBeamBladeで **Color、Length、Thickness、Emission** を調整する。LengthとThicknessはワールド単位。現在の刀身は長さ1.3、太さ0.11、発光強度2。アスターの発生方向はPlayer1 UnitのBlade Direction、発生位置はBlade Socketで調整する。
 2. `BeamSlash.prefab` のTrail RendererでTime、Width、Colorを調整する。刀身のTipに接続するので、Lengthの調整に追従する。斬撃の表示区間は刀身を表示する区間内に収める。
 3. `BeamHit.prefab` のFlashとSparksでParticle SystemのBurst、Start Lifetime、Start Sizeを調整する。位置は被弾側のHit Socketで合わせる。発光は各MaterialのTintで調整する。盤面ライトや全画面のBloomを追加せず、通常のGameビューで確認する。
 4. AnimationウィンドウとGameビューで振り抜きにImpact Timeを合わせる。ダメージ、被弾エフェクト、既存のダメージ表示を同じ命中フレームで確認する。効果音を受領したらSoundsに登録する。Soundsは発動全体で再生するため、視界外の命中有無を示す用途には使わない。

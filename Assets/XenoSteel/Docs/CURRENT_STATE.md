@@ -174,6 +174,12 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - アスターの既存Prefab・演出データで内蔵型の再生を確認。Battle_001で一時的な柄を使い、手持ち型、銃口の発光、Grip未指定時の挙動、視界外と素材欠落時の後処理を確認した。実際のライフルモデルや弾道演出は未実装。[制作手順](COMBAT_PRESENTATION_GUIDE.md) ・ [開発記録](DEVELOPMENT_LOG.md)
 
 
+## Ver.7.1　接続点ごとのエフェクト発生方向の指定（開発タスク07.1、2026-12-22）
+
+- 機体のBlade DirectionとEffect Direction、武器のEffect Directionで、発生元のローカル6方向から選べる。既定値は+Z。刀身Prefabを共有し、発生元ごとに別の軸を指定する。
+- アスターの既存の内蔵刀身と独立したBlade Prefabの両方に適用する。軌跡は刀身とともに回転するTipに追従し、Gripは従来の手の装着点に合う。[Inspector操作](COMBAT_PRESENTATION_GUIDE.md)
+
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。

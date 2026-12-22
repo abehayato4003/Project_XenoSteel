@@ -34,6 +34,8 @@
 
 上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器PrefabのXenoSteelWeaponSocketにGrip SocketとEffect Socketを指定する。Grip Socketが空欄の場合は武器Prefabの原点を使う。BeamBladeはTipを登録し、そこから軌跡を生成する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。アスターのArmatureはUnity上でスケール100。装着時は武器とエフェクトの寸法にボーン倍率を掛けない。[BlenderとUnityでの設定手順](COMBAT_PRESENTATION_GUIDE.md)
 
+刀身や発光の軸だけを変える場合は、機体のBlade Direction・Effect Direction、または武器のEffect Directionを使う。既存の接続点とエフェクトPrefabをそのまま使い、ローカル6方向から選べる。[Inspectorの設定手順](COMBAT_PRESENTATION_GUIDE.md)
+
 ## 攻撃クリップの追加
 
 提供された [Aster_BeamSaber.fbx](../Art/Animations/Aster/Aster_BeamSaber.fbx) は `Scene` テイクの1～25フレーム、24 fps、1秒。Generic、No Avatar、Preserve Hierarchyオン、Optimize Game Objectsオフ。クリップ名を `Aster_BeamSaber` とし、Loop Timeをオフ、ルート回転・垂直・水平変位はBake Into Poseにする。共通Idleと30本の変換パスが一致する。
