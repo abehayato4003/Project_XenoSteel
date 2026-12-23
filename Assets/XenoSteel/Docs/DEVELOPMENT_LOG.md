@@ -514,3 +514,69 @@ Unity 6000.0.41f1、Direct3D 11、Battle_001のバッチPlay Modeを60 fps相当
 ### 次の開発候補
 
 初任務の通しプレイと、通常のカメラ位置での演出テンポの調整。
+
+
+## Ver.9 戦場ライティングとビジュアル基盤の整備（開発タスク09）
+
+**実装日**　2026-12-23
+
+### 開発目的
+
+アライヴァルダウン後のレイヤードフロントを想定したBattle_001で、造形とPBRテクスチャが伝わる光と影を整える。今後の戦闘マップでも、制作者がUnity上で画作りを調整できる構成にする。
+
+### 現状調査
+
+| 項目 | 変更前 |
+| --- | --- |
+| URPとRenderer | 既定のUltraはForwardの `Ultra_PipelineAsset_ForwardRenderer` を使用。Decal Renderer Feature、Depth Texture、HDR、追加のPer Pixelライト4灯、反射のブレンドとBox Projectionを有効化。Render Scale 1、MSAAは無効。主光源のシャドウマップ4096、距離60、4カスケード、Soft Shadows対応。 |
+| カメラとVolume | Main Cameraは透視投影60°、HDRとシャドウを有効化。Rendererは品質の既定値、Volume MaskはDefault。Post Processingとアンチエイリアスは無効。テンプレートのGlobal VolumeにはSaturation −40とBloomの設定があるが、戦闘カメラでは適用されていなかった。 |
+| 主光源と環境 | DirectionalLightのGameObjectは非アクティブ。環境光は黒のFlat、Skyboxと反射はUnity標準。シーン内にReflection Probeはなく、カメラの背景は黒の単色。 |
+| 視界と機体素材 | 視界で使うPoint Lightはユニットの表示・ターンに追随する。アスターは既存URP/LitのBase、Metallic/Smoothness、Normal、Emissionマップと白のEmission Colorを使用していた。 |
+
+### 実装内容
+
+- Battle_001の既存Directional Lightを有効化し、路面に機体のソフトシャドウが載る主光源とした。5300 Kの斜光、灰色の環境光、暗い単色背景を組み合わせ、黒つぶれを減らしつつ盤面と装甲に明暗を付けた。
+- 環境光はGradient、反射はUnity標準のSkyboxをもとに空だけを焼いた128pxのHDR Cubemap。シーンのEnvironment Reflectionsへ指定し、機体やセルの状態に応じた反射の再撮影は行わない。
+- シーン専用のGlobal VolumeにNeutralトーンマッピング、Bloom、Color Adjustments、White Balanceを設定。SMAAはMain Camera側で有効化した。接地には主光源のソフトシャドウを使用する構成とした。URP Asset、Renderer Asset、Screen Space - OverlayのHUD・戦術マップ、視界用Point Light、機体素材や戦闘エフェクトは既存の設定を使う。
+
+### 変更した主要ファイル
+
+- [Battle_001.unity](../Scenes/Battle/Battle_001.unity) と [ライティング用アセット](../Scenes/Battle/Battle_001_Lighting)
+- [制作者向けの調整手順](BATTLE_LIGHTING_GUIDE.md)、[戦闘演出ガイド](COMBAT_PRESENTATION_GUIDE.md)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)と本記録
+- [解像度別の前後比較](../../../Docs/Screenshots/Ver9)
+
+### 仕様上の変更点
+
+Battle_001を開くと調整済みの主光源、環境光、反射、Volumeが適用される。別マップではVolume Profileを複製し、シーンのLighting・Light・Cameraで設定を調整できる。ソフトシャドウ、HDR、主光源や追加ライトの描画は使用中の品質別URP Assetに従う。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11、UltraのバッチPlay Modeを60 fps相当で実行。通常のターン開始時のMain Cameraが静止した状態を使い、画角60°とカメラの姿勢を揃えて1920×1080、1280×720で保存した。撮影用コピーではポスト処理済みの戦場の上にHUDを合成し、ゲーム上のScreen Space - Overlayと同じ順序で描画した。レーダー領域の比較は一定の試験用レーダー情報を既存の情報Managerに渡して行い、通常のレーダー操作は回帰試験で実行した。
+
+| 表示内容 | 1920×1080 | 1280×720 |
+| --- | --- | --- |
+| 通常戦闘画面、機体マーカー、足元の影 | [変更前](../../../Docs/Screenshots/Ver9/Before_Field_1080.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_Field_1080.png) | [変更前](../../../Docs/Screenshots/Ver9/Before_Field_720.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_Field_720.png) |
+| 移動範囲 | [変更前](../../../Docs/Screenshots/Ver9/Before_MoveRange_1080.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_MoveRange_1080.png) | [変更前](../../../Docs/Screenshots/Ver9/Before_MoveRange_720.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_MoveRange_720.png) |
+| 射程、赤い効果範囲、レーダー | [変更前](../../../Docs/Screenshots/Ver9/Before_AttackRadar_1080.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_AttackRadar_1080.png) | [変更前](../../../Docs/Screenshots/Ver9/Before_AttackRadar_720.png) ・ [変更後](../../../Docs/Screenshots/Ver9/After_AttackRadar_720.png) |
+
+- 両解像度でアスターの造形、機体マーカー、セル表示、HUDの文字と戦術マップのレーダー領域を確認した。主光源の影を切り替えて1280×720の戦場描画を比較すると、コミット対象の構成で77,353ピクセルに差が出た。
+- 視界外の敵を試験用コピーの撮影範囲に置いた。視界で隠した状態と敵オブジェクトを無効化した状態の戦場画像は、両構成ともRGBの差が0ピクセル。敵を表示した対照試験ではRGBが変化することも確認した。通常の視界用Point Lightの有効・無効は既存の表示状態に追随した。
+- 変更前の比較13項目、変更後の調整対象21項目が成功。既存のローカル編集込みの同設定でも描画と視界の15項目が成功した。比較撮影とピクセル判定のための敵位置変更・レーダー情報は試験用コピーに限定した。外部素材や仮の照明素材をゲーム側へ追加する作業は発生していない。
+- ビームサーベル、Unit・Cell・Noneスキル、AI、ターン、索敵の137項目と、移動・撃破、視界制御、勝敗後の遷移とテスト専用IDでの勝利保存の66項目が、コミット対象の構成とローカル編集を含む構成の両方で成功した。変更後の合計はコミット対象で224項目、ローカル編集込みで218項目。いずれも失敗0。勝敗遷移の確認は専用の試験で行い、連続してスキル・ターンを検証する試験は結果ハンドラーを停止した。
+
+作業前からのTMP設定、フォント、機体データ、Player1 Unit、Battle_001内のUIアンカーと参照解除、空のWeaponsフォルダーの.metaは手元に保全し、コミットにはライティングに関係するシーン差分だけを含めた。
+
+### 既知の問題・未確認
+
+- 実マウス操作、ビルド版、Ultra以外の品質、他マップは未確認。
+- マップ外を映す背景は暗い単色。市街地モデル、機体、外部素材の追加は今回の範囲外。
+
+### 制作者が行う手動作業
+
+1. Battle_001のGameビューを1920×1080と1280×720に切り替え、移動範囲、赤い攻撃範囲、機体の足元、レーダー領域を確認する。既存シーンの追加配線とBlender作業は不要。
+2. 色や明るさの微調整はHierarchyのBattle Key LightとBattle Global Volume、反射と影側の明度はLightingウィンドウのEnvironmentから調整する。[調整箇所と具体的な操作](BATTLE_LIGHTING_GUIDE.md)
+3. 次のマップで別の外観にする場合はVolume Profileを複製して個別に割り当て、同じ手順でLight、環境光と反射を設定する。空の反射を作り直す場合は空シーンでReflection Probeを焼く。
+
+### 次の開発候補
+
+初任務の通しプレイと、任務の進行に合わせた戦闘画面の見え方の調整。

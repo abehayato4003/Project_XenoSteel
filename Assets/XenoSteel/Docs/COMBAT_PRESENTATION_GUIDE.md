@@ -2,6 +2,8 @@
 
 移動時の推進表現と撃破時の爆発は[移動・撃破エフェクトの設定手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)を参照する。
 
+マップごとの環境光、反射、影、Bloomの設定は[戦場のライティング調整手順](BATTLE_LIGHTING_GUIDE.md)を参照する。
+
 基準は Unity 6000.0.41f1、URP、`Assets/XenoSteel/Scenes/Battle/Battle_001.unity`。以下のパスは `Assets/XenoSteel/` からの相対表記。
 
 ## 現行アスターの再生設定
@@ -108,7 +110,7 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 
 1. `Prefabs/Effects/BeamBlade.prefab` をPrefab Modeで開き、ルートのXenoSteelBeamBladeで **Color、Length、Thickness、Emission** を調整する。LengthとThicknessはワールド単位。現在の刀身は長さ1.3、太さ0.11、発光強度2。アスターの発生方向はPlayer1 UnitのBlade Direction、発生位置はBlade Socketで調整する。
 2. `BeamSlash.prefab` のTrail RendererでTime、Width、Colorを調整する。刀身のTipに接続するので、Lengthの調整に追従する。斬撃の表示区間は刀身を表示する区間内に収める。
-3. `BeamHit.prefab` のFlashとSparksでParticle SystemのBurst、Start Lifetime、Start Sizeを調整する。位置は被弾側のHit Socketで合わせる。発光は各MaterialのTintで調整する。盤面ライトや全画面のBloomを追加せず、通常のGameビューで確認する。
+3. `BeamHit.prefab` のFlashとSparksでParticle SystemのBurst、Start Lifetime、Start Sizeを調整する。位置は被弾側のHit Socketで合わせる。発光は各MaterialのTintで調整する。戦場のBloomを適用した通常のGameビューで、閃光の大きさと周囲の視認性を確認する。
 4. AnimationウィンドウとGameビューで振り抜きにImpact Timeを合わせる。ダメージ、被弾エフェクト、既存のダメージ表示を同じ命中フレームで確認する。効果音を受領したらSoundsに登録する。Soundsは発動全体で再生するため、視界外の命中有無を示す用途には使わない。
 
 ## 5．Battle_001での実機確認

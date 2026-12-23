@@ -2,7 +2,7 @@
 
 この文書は今後の開発順だけを扱う。旧[ROADMAP.md](ROADMAP.md)はこれまでの開発記録・仕様案として残し、今後の優先順位は本書を基準にする。現在の実装内容は[CURRENT_STATE.md](CURRENT_STATE.md)、敵AI・戦闘V1の具体仕様は[COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)を参照する。
 
-## 現在の優先順位（2026-12-22 改訂）
+## 現在の優先順位（2026-12-23 改訂）
 
 1. **戦闘演出基盤（Ver.1・タスク01実装済み）**　Battle_001で通常攻撃を1発動につき1回再生する。機体別の差し替え、武器・発生点・効果音、命中時のEffect実行、視界と入力の保護を実装。[開発記録と検証結果](DEVELOPMENT_LOG.md)と[制作手順と実画面での確認項目](COMBAT_PRESENTATION_GUIDE.md)を参照する。
 2. **戦闘UI刷新（Ver.2・タスク02実装済み）**　Battle_001の操作機情報、4行のスキル、索敵図、Radarと行動終了、初期非表示の会話Prefabを整備。バッチPlay Modeで63項目成功。制作者がUnity上で移動、スキル使用、ターン終了を確認済み。
@@ -13,7 +13,8 @@
 7. **武器装着と攻撃エフェクトの共通化（Ver.7・タスク07）**　武器Prefabの握り・発生点を使い、内蔵型、手持ち型、銃口などの発光を同じ演出処理で接続。刀身Prefabと武器Prefabを個別に指定する。[制作と設定手順](COMBAT_PRESENTATION_GUIDE.md)と[検証結果](DEVELOPMENT_LOG.md)を参照。
    - **接続点の発生方向（Ver.7.1・タスク07.1）**　機体のBlade SocketとEffect Socket、武器のEffect Socketごとにローカル6方向を指定できる。
 8. **移動・撃破エフェクト（Ver.8・タスク08）**　機体Prefabごとの発生点を使う移動演出と、機体消滅後も短時間残る撃破演出を実装。アスターには力場型を割り当て、バーニア型は汎用Prefabとして用意。[設定手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)と[検証結果](DEVELOPMENT_LOG.md)を参照。
-9. **初任務の完成**　出撃から勝敗・ステージ遷移までを通して遊び、敵配置、難易度、演出テンポを調整する。
+9. **戦場ライティング（Ver.9・タスク09）**　Battle_001に斜光とソフトシャドウ、グラデーション環境光、空の反射、シーン専用のVolumeを設定。別マップでも標準のLight・Lighting・Volumeから調整できる。[戦場のライティング調整手順](BATTLE_LIGHTING_GUIDE.md)と[開発記録](DEVELOPMENT_LOG.md)を参照。
+10. **初任務の完成**　出撃から勝敗・ステージ遷移までを通して遊び、敵配置、難易度、演出テンポを調整する。
 
 通信傍受・妨害や詳細な情報戦、警戒は保留。既存の視界・Radar・AI判断は維持する。通信コード、CSV、仕様書、旧工程は再開時の資料として保存する。以下の旧工程番号や依頼文は現在の着手順を示さない。
 

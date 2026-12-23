@@ -188,6 +188,13 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - 調整箇所と検証範囲は[Inspector設定とPrefab追加](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)および[開発記録](DEVELOPMENT_LOG.md)を参照。
 
 
+## Ver.9　戦場ライティング（開発タスク09、2026-12-23）
+
+- Battle_001の主光源、ソフトシャドウ、グラデーションの環境光、空だけを焼いたHDR反射をLightingとLightで設定する。アスターは既存のURP/Lit、Metallic/Smoothness、Normal、Emissionを使う。
+- 戦闘カメラはシーン専用のVolume ProfileでNeutralトーンマッピング、控えめなBloom、色調とホワイトバランスを適用し、SMAAで輪郭を処理する。HUDと戦術マップはScreen Space - Overlayで描画する。
+- 設定値の調整箇所と新マップへの複製手順は[戦場のライティング調整手順](BATTLE_LIGHTING_GUIDE.md)、比較画面と検証範囲は[開発記録](DEVELOPMENT_LOG.md)を参照。
+
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。
