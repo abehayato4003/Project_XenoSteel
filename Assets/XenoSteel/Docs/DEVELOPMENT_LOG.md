@@ -580,3 +580,61 @@ Unity 6000.0.41f1、Direct3D 11、UltraのバッチPlay Modeを60 fps相当で�
 ### 次の開発候補
 
 初任務の通しプレイと、任務の進行に合わせた戦闘画面の見え方の調整。
+
+
+## Ver.9.1 視界フィルターと機体照明の改善（開発タスク09.1）
+
+**実装日**　2026-12-23
+
+### 開発目的
+
+地形を照らす既存の視界用Point Lightを活かし、装甲への強い直射を減らす。操作中の味方が実際に見通せる範囲を、地形のテクスチャを残しながら示す。
+
+### 実装内容
+
+- Unity標準のRendering Layersに **Vision Terrain** を登録し、品質別URP Assetで有効化した。Battle_001のCellManagerとBuildings配下のMesh Rendererは、再生時にこのレイヤーを追加する。両機の視界用Point LightはVision Terrainのみを照らす。機体と装着武器はDefaultのまま主光源、環境光、反射、通常の演出用ライトを受ける。
+- Vision Filterは判定済みの視界外セルに深度テスト付きの半透明メッシュを描く。四角セル全体でメッシュと共通Materialを1つずつ使い、視界イベントで描画対象を更新する。標準のOpacityは0.35。地表フィルターを先に描画し、その上に移動・攻撃範囲と機体マーカーを描画する。
+- 複数マスの移動中は既存のセル到達通知と視界計算から描画プレビューを更新する。移動完了とターン切り替えは通常の視界更新を利用する。敵ターンは直前の味方の視界を保持する。
+
+### 変更した主要ファイル
+
+- [Battle_001.unity](../Scenes/Battle/Battle_001.unity)、[XenoSteelVisionFilter.cs](../Scripts/Infomation/XenoSteelVisionFilter.cs)、[XenoSteelVisionLightReceivers.cs](../Scripts/Infomation/XenoSteelVisionLightReceivers.cs)、[XenoSteelVisionManager.cs](../Scripts/Infomation/XenoSteelVisionManager.cs)、[XenoSteelVisionSystem.cs](../Scripts/Infomation/XenoSteelVisionSystem.cs)
+- [CellVisionFilter.mat](../Art/Materials/Battlefield/CellVisionFilter.mat)、[XenoSteelVisionFilter.shader](../Art/Shaders/XenoSteelVisionFilter.shader)、[Rendering Layer名](../../../ProjectSettings/TagManager.asset)と[品質別URP Asset](../../Settings)
+- [Inspector調整手順](BATTLE_LIGHTING_GUIDE.md#視界用ライトと視界フィルター)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、[比較画面](../../../Docs/Screenshots/Ver91)、本記録
+
+### 仕様上の変更点
+
+視界用Point Lightと視界フィルターを個別に無効化できる。フィルターの色・濃さ・地表の高さ補正をマップ側で指定する。既存の視界・索敵・敵表示の判定は従来の更新経路で動作する。Battle_001の主光源、環境設定、Volume Profile、Post Exposure、Contrastの値は変更対象に含めていない。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11のバッチPlay ModeでBattle_001を実行した。1920×1080で通常カメラと盤面を広く見渡す固定構図を前後で揃え、HUDを戦場の後に合成した。診断画像は1280×720で撮影した。
+
+- 視界用Point Lightのオン・オフで、変更前はアスター単体の画像で14,325ピクセルが変わり、変更後は0ピクセルだった。RGBのいずれかが3階調以上変わった画素を数えた。変更後も地形・建物が光を受け、主光源と試験用のDefault Point Lightはアスターを照らした。右手のソケットに付けた試験用のLit武器モデルは描画され、視界用ライトによる画素差は0だった。
+- 視界外セルとフィルターの一致、遮蔽物の先、レーダーのみの探知、実際の2マス移動の途中と終了、視界の再計算、味方・敵ターンと次ラウンドでの更新を確認した。ライトとフィルターは別々に切り替えられた。視界外の敵を撮影範囲へ移した試験では、非表示とオブジェクト無効化の画像差が0ピクセルだった。
+- Ultraで既存のDecal Projectorと主光源の影を切り替え、描画差を確認した。Battle_demoを通常の設定とRendering Layers有効化前の設定で比較し、1280×720で差が0ピクセルだった。既存の6品質すべてで視界用ライトによる地形の変化と装甲への寄与が0であることを確認した。
+- ビームサーベル、スキル、AI、ターン、索敵の137項目と移動・撃破などの66項目が、コミット対象とローカル編集込みの両方で成功した。追加検証はコミット対象で36項目、全6品質を含むローカル編集込みで42項目。最終試験は双方とも失敗0だった。レーダー情報の投入、敵位置、画角の比較位置、試験用の武器と光源は検証用コピーで使用した。勝利保存はテスト専用IDを使い、戦闘回帰スイートの一部では結果ハンドラーを停止した。
+
+| 表示内容 | 変更前 | 変更後 |
+| --- | --- | --- |
+| 通常カメラでの機体照明 | [通常](../../../Docs/Screenshots/Ver91/Before_Field_1080.png) | [通常](../../../Docs/Screenshots/Ver91/After_Field_1080.png) |
+| 視界境界を含む広い盤面 | [盤面](../../../Docs/Screenshots/Ver91/Before_Board_1080.png) | [盤面](../../../Docs/Screenshots/Ver91/After_Board_1080.png) |
+| 移動範囲 | [移動](../../../Docs/Screenshots/Ver91/Before_MoveRange_1080.png) | [移動](../../../Docs/Screenshots/Ver91/After_MoveRange_1080.png) |
+| 攻撃範囲とレーダー | [攻撃・レーダー](../../../Docs/Screenshots/Ver91/Before_AttackRadar_1080.png) | [攻撃・レーダー](../../../Docs/Screenshots/Ver91/After_AttackRadar_1080.png) |
+
+作業前からのTMP設定、フォント、機体データ、Player1 UnitとBattle_001のローカル差分は保全した。戦場ライティング用アセットとVolume Profileの変更はコミットに含まれていない。
+
+### 既知の問題・未確認
+
+- フィルターは四角セルの地表向け。建物の屋根・壁は既存照明で描画し、屋根は下のセルのオーバーレイを遮る。段差があるマップではセル原点の高さとSurface Offsetを確認する。
+- 実マウス操作とビルド版は未確認。
+
+### 制作者が行う手動作業
+
+1. Battle_001で味方ユニットの **VisionLight** を選び、LightコンポーネントのColorと有効チェック、Xeno Steel Vision LightのIntensityとRange Multiplierで調整する。
+2. Hierarchyの **XenoSteelVisionManager → Xeno Steel Vision Filter** を開き、見出しのチェック、Color、Opacity、Surface Offsetを調整する。標準配線で追加のBlender作業は不要。
+3. 別マップへ適用する場合はVision FilterのMaterialと参照を接続し、Vision Light Receiversに地形と建物の親を指定して、ユニットのライトをVision Terrainに設定する。[項目と参照の詳細](BATTLE_LIGHTING_GUIDE.md#視界用ライトと視界フィルター)
+
+### 次の開発候補
+
+初任務の通常のカメラ距離で、視界フィルターの濃さと環境ライティングを通して確認する。

@@ -13088,6 +13088,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player1 Unit
       objectReference: {fileID: 0}
+    - target: {fileID: 1125305906261600445, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3915421759981787082, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: m_RenderingLayers
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 7139901449843538749, guid: b764de7a9295c884d98d901ae741df01, type: 3}
       propertyPath: m_LocalPosition.x
       value: 5.5
@@ -41175,6 +41183,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player1 Unit
       objectReference: {fileID: 0}
+    - target: {fileID: 1125305906261600445, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3915421759981787082, guid: b764de7a9295c884d98d901ae741df01, type: 3}
+      propertyPath: m_RenderingLayers
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 3528026959590098192, guid: b764de7a9295c884d98d901ae741df01, type: 3}
       propertyPath: informationManager
       value: 
@@ -43703,6 +43719,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1981304066}
   - component: {fileID: 1981304067}
+  - component: {fileID: 1981304068}
+  - component: {fileID: 1981304069}
   m_Layer: 0
   m_Name: XenoSteelVisionManager
   m_TagString: Untagged
@@ -43738,7 +43756,43 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   visionFog: {fileID: 0}
+  visionFilter: {fileID: 1981304069}
   tacticalMap: {fileID: 519144759}
+--- !u!114 &1981304068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981304065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6e92e9e5630422ba71417800652010c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  terrainRoots:
+  - {fileID: 301661160}
+  - {fileID: 5988194427756026383}
+  receiverLayer:
+    serializedVersion: 0
+    m_Bits: 2
+--- !u!114 &1981304069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981304065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e724fc2a1f6b48eaa2034b70bd54d6e7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  filterMaterial: {fileID: 2100000, guid: 2ea8294820eddf04ab14b0db76b7ca83, type: 2}
+  color: {r: 0.025, g: 0.025, b: 0.025, a: 1}
+  opacity: 0.35
+  surfaceOffset: 0.502
+  cellSize: {x: 1, y: 1}
 --- !u!1001 &1981353415
 PrefabInstance:
   m_ObjectHideFlags: 0

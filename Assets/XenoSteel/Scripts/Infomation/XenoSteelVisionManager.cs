@@ -30,6 +30,9 @@ namespace XenoSteel.Information
         private XenoSteelVisionFog visionFog;
 
         [SerializeField]
+        private XenoSteelVisionFilter visionFilter;
+
+        [SerializeField]
         private XenoSteelTacticalMap tacticalMap;
 
         private bool _tacticalMapBuilt;
@@ -69,6 +72,7 @@ namespace XenoSteel.Information
                 turnResolver.TurnOrder[turnResolver.CurrentIndex];
 
             SubscribeToUnitMoved(currentUnit);
+            visionFilter?.SetTurnViewer(currentUnit);
 
             if (currentUnit == null || currentUnit.PlayerNumber != 0)
                 return;
@@ -126,6 +130,7 @@ namespace XenoSteel.Information
             UpdateUnitVisibility(gridController, currentUnit);
 
             UpdateVisionOverlays(gridController);
+            visionFilter?.Refresh(gridController, _visibleCells, visionRange);
 
             UpdateEnemyRecognition(
                 currentUnit,
@@ -196,6 +201,7 @@ namespace XenoSteel.Information
                     turnResolver.TurnOrder[turnResolver.CurrentIndex];
 
                 SubscribeToUnitMoved(currentUnit);
+                visionFilter?.SetTurnViewer(currentUnit);
             }
 
             HashSet<Vector2Int> playerVisibleCells =
@@ -334,6 +340,7 @@ namespace XenoSteel.Information
                             UpdateUnitVisibility(gridController, currentUnit);
 
                             UpdateVisionOverlays(gridController);
+                            visionFilter?.Refresh(gridController, _visibleCells, visionRange);
 
                             if (visionFog != null)
                             {

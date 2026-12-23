@@ -10,14 +10,18 @@ namespace XenoSteel.Information
         public List<ICell> GetVisibleCells(
             IUnit unit,
             IGridController gridController,
+            int visionRange) =>
+            GetVisibleCellsFromCell(unit?.CurrentCell, gridController, visionRange);
+
+        internal List<ICell> GetVisibleCellsFromCell(
+            ICell originCell,
+            IGridController gridController,
             int visionRange)
         {
             var visibleCells = new List<ICell>();
 
-            if (unit == null || unit.CurrentCell == null)
+            if (originCell == null)
                 return visibleCells;
-
-            ICell originCell = unit.CurrentCell;
 
             foreach (var cell in gridController.CellManager.GetCells())
             {

@@ -27,3 +27,23 @@ BattleCanvasとTacticalMapCanvasはScreen Space - Overlay。画面全体の色�
 5. Gameビューの1920×1080と1280×720で、味方の装甲、足元の影、各マーカー、視界外の敵とレーダーを確認する。明るさを変えた後は、ビームサーベル、力場、撃破の閃光にも白飛びやにじみが出過ぎないかを見る。
 
 Unity標準の設定項目は[Lightingウィンドウ](https://docs.unity3d.com/6000.0/Documentation/Manual/lighting-window.html)、[Reflection Probe](https://docs.unity3d.com/6000.0/Documentation/Manual/class-ReflectionProbe.html)、[URPのアンチエイリアス](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/anti-aliasing.html)を参照。
+
+## 視界用ライトと視界フィルター
+
+Battle_001では、味方の視界用Point Lightが路面と建物を照らす。操作中の味方が見通せないセルの地表には暗色フィルターを重ねる。敵ターン中は直前の味方視界を使用する。地形の上に重ねるため、建物の屋根・壁は既存の照明を受ける。
+
+### 視界用ライトを調整する
+
+1. Battle_001の味方ユニットの子 **VisionLight** を選ぶ。**Light → Color** で色を調整する。 **Xeno Steel Vision Light → Intensity** が開始時の光量、**Range Multiplier** が既存の機体視界距離に掛けるライト範囲の倍率。Play中に光量を比較する場合はLightのIntensityを直接変えると、その場で反映される。
+2. 照明をオフにするときは **Lightコンポーネントの見出しのチェック** を外す。ターン管理がVisionLightのGameObjectを切り替えるため、通常のオン・オフにはコンポーネント側を使う。
+3. **Light → Rendering → Rendering Layers** は **Vision Terrain** のみを選ぶ。通常の主光源と演出用ライトは、機体本体や武器にも光が届くよう **Default** を含める。新しい機体のMesh Renderer／Skinned Mesh Rendererと、装着武器のRendererは標準の **Default** を使う。
+
+### 視界フィルターを調整する
+
+Hierarchyの **XenoSteelVisionManager → Xeno Steel Vision Filter** を開く。見出しのチェックで有効・無効を切り替える。**Color** は暗色、**Opacity** は濃さで、標準は無彩色・0.35。**Surface Offset** はセル原点からのワールドY方向の高さ。Battle_001の値は0.502で、路面の上、移動・攻撃範囲の下に描画する。路面高さが異なるマップでは、Gameビューを斜めから見て高さを合わせる。**Cell Size** は四角セルのX/Z寸法。
+
+### 新しい戦闘マップへ適用する
+
+1. 視界管理用GameObjectに **Xeno Steel Vision Filter** を追加し、**Filter Material** に `CellVisionFilter.mat` を設定する。**Xeno Steel Vision Manager → Vision Filter** にそのコンポーネントを登録する。
+2. **Xeno Steel Vision Light Receivers** のTerrain Rootsに、セルと建物の親Transformを登録する。配下のMesh Rendererは、再生時に既存Rendering Layerを保ったまま **Vision Terrain** を追加される。新しい機体や武器はこの親の配下に置かず、既存のUnitManager側へ配置する。
+3. そのマップのVisionLightで **Vision Terrain** を選ぶ。使用する品質のURP Assetで **Lighting → Use Rendering Layers** が有効になっていることを確認する。Battle_001のDecal Renderer FeatureのRendering Layersは従来の設定を使う。[UnityのRendering Layers](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/features/rendering-layers.html)
