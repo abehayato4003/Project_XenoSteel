@@ -1,8 +1,11 @@
+using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 using TurnBasedStrategyFramework.Common.Controllers.GameResolvers;
 using TurnBasedStrategyFramework.Unity.Controllers;
+using XenoSteel.Combat;
 
 namespace XenoSteel.Core
 {
@@ -56,7 +59,7 @@ namespace XenoSteel.Core
                         $"Stage Clear: {_stageData.stageId}"
                     );
 
-                    ReturnToStageSelect();
+                    StartCoroutine(ReturnAfterDestructionEffects());
                     return;
                 }
             }
@@ -65,11 +68,20 @@ namespace XenoSteel.Core
                 $"Stage Defeat: {_stageData.stageId}"
             );
 
-            ReturnToStageSelect();
+            StartCoroutine(ReturnAfterDestructionEffects());
         }
 
-        private void ReturnToStageSelect()
+        private IEnumerator ReturnAfterDestructionEffects()
         {
+            // UnitRemoved can resolve the result before other UnitDestroyed listeners run.
+            yield return null;
+            var scene = gameObject.scene;
+            var effects = FindObjectsByType<XenoSteelExplosionPlayback>(FindObjectsSortMode.None)
+                .Where(effect => effect.gameObject.scene == scene)
+                .ToArray();
+            while (effects.Any(effect => effect != null))
+                yield return null;
+
             Debug.Log("ReturnToStageSelect: StageSelectへ移動します。");
             SceneManager.LoadScene("StageSelect");
         }

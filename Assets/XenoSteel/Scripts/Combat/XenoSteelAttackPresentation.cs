@@ -223,15 +223,7 @@ namespace XenoSteel.Combat
             var instance = Instantiate(prefab, socket.position, socket.rotation);
             var root = instance.transform;
             var scale = root.localScale;
-            var rotation = direction switch
-            {
-                SocketDirection.PositiveX => Quaternion.Euler(0f, 90f, 0f),
-                SocketDirection.NegativeX => Quaternion.Euler(0f, -90f, 0f),
-                SocketDirection.PositiveY => Quaternion.Euler(-90f, 0f, 0f),
-                SocketDirection.NegativeY => Quaternion.Euler(90f, 0f, 0f),
-                SocketDirection.NegativeZ => Quaternion.Euler(0f, 180f, 0f),
-                _ => Quaternion.identity
-            };
+            var rotation = direction.ToLocalRotation();
             Transform grip = null;
             if (alignGrip && instance.TryGetComponent<XenoSteelWeaponSocket>(out var sockets) &&
                 sockets.gripSocket != null && sockets.gripSocket.IsChildOf(root))

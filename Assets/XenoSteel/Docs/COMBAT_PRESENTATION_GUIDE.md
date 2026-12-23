@@ -1,5 +1,7 @@
 # 戦闘演出の制作手順
 
+移動時の推進表現と撃破時の爆発は[移動・撃破エフェクトの設定手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)を参照する。
+
 基準は Unity 6000.0.41f1、URP、`Assets/XenoSteel/Scenes/Battle/Battle_001.unity`。以下のパスは `Assets/XenoSteel/` からの相対表記。
 
 ## 現行アスターの再生設定

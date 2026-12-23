@@ -548,6 +548,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 889404546449052493, guid: 18b31fcb385dcbb418ab11da7ad56422, type: 3}
       insertIndex: -1
       addedObject: {fileID: -3701420666781738646}
+    - targetCorrespondingSourceObject: {fileID: 889404546449052493, guid: 18b31fcb385dcbb418ab11da7ad56422, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4657496051515391248}
   m_SourcePrefab: {fileID: 100100000, guid: 18b31fcb385dcbb418ab11da7ad56422, type: 3}
 --- !u!1 &1659622970264406376 stripped
 GameObject:
@@ -689,6 +692,25 @@ MonoBehaviour:
   visualRoot: {fileID: 1651751539070026561}
   highlightObject: {fileID: 789070360483232773}
   highlightCollider: {fileID: 9067829680949641003}
+--- !u!114 &4657496051515391248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1659622970264406376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b928765ce6e84e70a66e4d5deaf2e404, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movementEffects: []
+  explosionPrefab: {fileID: 5594107695568854871, guid: e055f49b42a9acf4bb1d12ba3cdf1780, type: 3}
+  explosionSocket: {fileID: 2196574143488923568}
+  explosionPositionOffset: {x: 0, y: 0, z: 0}
+  explosionScale: 1
+  explosionTime: 0
+  explosionLifetime: 1.65
 --- !u!114 &3683722082253446565 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2900550440799979392, guid: 18b31fcb385dcbb418ab11da7ad56422, type: 3}

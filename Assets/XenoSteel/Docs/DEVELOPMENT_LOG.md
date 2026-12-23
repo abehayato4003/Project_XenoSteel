@@ -457,3 +457,60 @@ Battle_001または複製したPlayer1 Unitを開き、XenoSteelAttackPresentati
 ### 次の開発候補
 
 制作者が用意した兵装素材で各発生点の向きを調整する。
+
+
+## Ver.8 汎用移動・撃破エフェクト（開発タスク08）
+
+**実装日**　2026-12-23
+
+### 開発目的
+
+機体ごとの推進方式を共通の移動フックで切り替えられるようにし、Destroyと合わせて撃破を見せる。
+
+### 実装内容
+
+- Unity Unitの既存の移動開始・終了リストに、移動エフェクト用Highlighterを接続。位置と回転はAnimator更新後のソケットから取得し、生成物をボーン階層の外に置くことでFBX倍率の影響を除いた。複数マスを通過する間はエフェクトを継続し、停止後は各設定の時間で収束する。
+- 半透明の多角形の断面と縁を連ねた力場、および発光する噴射のPrefabを制作。アスターは両機とも `ChestThruster` のローカル+Yから力場を使う。バーニアはInspectorで割り当てて使う。
+- `MechExplosion` は閃光、爆発、火花、短時間の煙をそれぞれ粒子で再生する。アスターは胸から0.32秒後、Enemy Unitは既存のHit Socketから即時に発生する。発生後は機体から独立し、標準で1.65秒後に片付ける。視認許可を失った移動エフェクトと再生待ちの爆発を取り除く。
+
+### 変更した主要ファイル
+
+- [XenoSteelUnitEffects.cs](../Scripts/Combat/XenoSteelUnitEffects.cs)、[XenoSteelMovementEffectHighlighter.cs](../Scripts/Combat/XenoSteelMovementEffectHighlighter.cs)、[XenoSteelExplosionPlayback.cs](../Scripts/Combat/XenoSteelExplosionPlayback.cs)、[XenoSteelPropulsionMesh.cs](../Scripts/Combat/XenoSteelPropulsionMesh.cs)、[XenoSteelGameResultHandler.cs](../Scripts/Core/XenoSteelGameResultHandler.cs)
+- [Player1 Unit](../Prefabs/Units/Player1%20Unit.prefab)、[Enemy Unit](../Prefabs/Units/Enemy%20Unit.prefab)、[ForceFieldPropulsion](../Prefabs/Effects/ForceFieldPropulsion.prefab)、[ThrusterFlame](../Prefabs/Effects/ThrusterFlame.prefab)、[MechExplosion](../Prefabs/Effects/MechExplosion.prefab)
+- [移動・撃破の設定手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)、[共通リグ運用手順](HUMANOID_MECH_ANIMATION_GUIDE.md)、[戦闘演出ガイド](COMBAT_PRESENTATION_GUIDE.md)、[現在の状態](CURRENT_STATE.md)、[開発計画](ROADMAPv2.md)、[実行画面](../../../Docs/Screenshots/Ver8)、本記録
+
+### 仕様上の変更点
+
+機体Prefabから、移動エフェクトの配列と撃破用のPrefab・位置・大きさ・時刻を設定する。視界の描画許可は既存のUnit Visibilityを使う。勝敗確定時は戦闘結果を処理し、画面遷移だけを同じシーンで再生中の爆発が終わるまで待つ。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11、Battle_001のバッチPlay Modeを60 fps相当の時間刻みで実行した。コミット対象の構成と作業前からのローカル編集を含む構成の両方で、**追加66項目とVer.7.1までの回帰137項目、計203項目成功・失敗0**。回帰範囲はビームサーベルと方向・装着、Unit・Cell・None、索敵、AI、ターン、移動・撃破を含む。
+
+| 対象 | 確認結果 |
+| --- | --- |
+| 力場 | 味方2機のPrefab参照、移動時の展開、4マス移動中の方向転換と継続、揺らぎ、停止時の収束、Idle復帰を確認。移動コスト、セルの占有と移動完了通知も検証した。Moveポーズで `ChestThruster` の+Yと機体後方の内積は約0.999、ソケットのワールド倍率は75。エフェクトは指定どおりの実寸を維持した。 |
+| 差し替え・複数発生点 | Inspectorと同じシリアライズ項目を使ってバーニア、2発生点、未指定と空配列、任意のPrefabへの差し替えを確認。方向、オフセット、XYZ倍率、個別の開始・停止、停止途中の再開、無効化時の片付けを確認した。 |
+| 撃破・視界 | アスターのDestroy中の発生時刻、ソケット位置と補正、機体消滅後の煙、寿命での片付けを確認。Destroyなし、爆発なし、ソケットなしのケースを確認。既存の視認許可がない敵、移動中に非表示になった敵、爆発前に非表示になった機体は演出が表示されない。 |
+| 結果遷移 | 最後の味方撃破で勝敗通知が即時に1回発生し、残留エフェクトが消えてからStageSelectへ遷移した。最後の敵の撃破でも同じ遷移を確認し、検証専用のステージIDでクリアと次ステージ解放を保存できた。 |
+
+実行画面は撮影時のカメラ位置と画角を調整して保存した。[力場展開](../../../Docs/Screenshots/Ver8/ForceFieldPropulsion.png) ・ [力場収束](../../../Docs/Screenshots/Ver8/ForceFieldRecovery.png) ・ [バーニア差し替え](../../../Docs/Screenshots/Ver8/ThrusterFlame.png) ・ [撃破の閃光](../../../Docs/Screenshots/Ver8/MechExplosion.png) ・ [機体消滅後の煙](../../../Docs/Screenshots/Ver8/MechExplosionAftermath.png)
+
+バーニアのアスターへの割り当て、独自Prefab用のCube、移動経路の指定、HP操作は検証用コピーで使用した。3つの製品用エフェクトPrefabは本編アセット。試験操作には仮想入力と既存のコマンドを使い、勝利テスト用の保存キーはテスト終了時に削除した。回帰スイートはスキルやターンを連続で確認するため結果ハンドラーを停止し、勝利時の進行保存と勝敗時の画面遷移は追加スイートで確認した。
+
+作業前からのTMP設定、フォント、機体データ、アスターの刀身方向・モデル高さ・視界ライト高さ、Battle_001の編集、空のWeaponsフォルダーの.metaは手元に保全し、コミット対象から除いた。
+
+### 既知の問題・未確認
+
+- 実マウスでのInspector・戦闘操作、ビルド版、他の戦闘シーンは未確認。
+- バッチ検証の初期試行で、仮想入力の登録前に既存TBSFのGUIControllerが例外を出した。またDestroy待機中に検証シーンを読み直した試行で、TBSFの非同期の機体破棄がシーンから消えた機体を参照した。最終試験は入力を先に用意し、機体消滅を待ってからシーンを切り替えた。旧回帰試験の刀身方向を+Z固定で期待していた1項目は、Prefabに設定済みのローカル軸を読み取って検証するよう試験側を修正した。
+
+### 制作者が行う手動作業
+
+1. Battle_001でアスターを複数マス移動させ、通常のカメラ距離で力場の幅、長さ、透過、停止時の見え方を確認する。機体別の発生位置はPlayer1 UnitのMovement Effects、見た目はForceFieldPropulsionまたはそのVariantで調整する。アスターの既存FBXでBlender側の追加作業は不要。
+2. 検証用の機体VariantでThrusterFlameへ切り替え、2箇所の発生点と空の設定も試す。新機体の別のボーンへ追従させる場合は、必要なSocketをBlenderかUnityで用意して割り当てる。
+3. 複製したBattle_001でアスターと視認できる敵を撃破し、Destroyと発生時刻、消滅後の煙をGameビューで確認する。調整にはDestructionのExplosion Socket、Scale、Time、Lifetimeを使う。[操作手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)
+
+### 次の開発候補
+
+初任務の通しプレイと、通常のカメラ位置での演出テンポの調整。

@@ -12,6 +12,19 @@ namespace XenoSteel.Combat
         [InspectorName("-Z")] NegativeZ
     }
 
+    public static class SocketDirectionExtensions
+    {
+        public static Quaternion ToLocalRotation(this SocketDirection direction) => direction switch
+        {
+            SocketDirection.PositiveX => Quaternion.Euler(0f, 90f, 0f),
+            SocketDirection.NegativeX => Quaternion.Euler(0f, -90f, 0f),
+            SocketDirection.PositiveY => Quaternion.Euler(-90f, 0f, 0f),
+            SocketDirection.NegativeY => Quaternion.Euler(90f, 0f, 0f),
+            SocketDirection.NegativeZ => Quaternion.Euler(0f, 180f, 0f),
+            _ => Quaternion.identity
+        };
+    }
+
     // 武器や刀身のPrefabルートで、子階層内の装着点と発生点を指定する。
     public sealed class XenoSteelWeaponSocket : MonoBehaviour
     {

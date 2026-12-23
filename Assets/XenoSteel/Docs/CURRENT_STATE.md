@@ -10,6 +10,7 @@
 - 視界セル計算、敵味方の可視化、Fog/Light/Overlay、レーダー探知と精度、敵情報の確認済み/最終位置保持、戦術マップの味方・敵・最終確認マーカー。
 - ステージ選択、StageDataによる次ステージ接続、PlayerPrefsによるステージクリア・解放状態、敵全滅/味方敗北条件と結果処理。
 - マップ上でSimpleMotionまたはAnimatorの攻撃モーションを1発動1回再生する。機体別の差し替え、武器、攻撃・被弾エフェクト、効果音と効果時刻を設定できる。[制作手順と確認項目](COMBAT_PRESENTATION_GUIDE.md)を参照。
+- 機体ごとの移動エフェクトと撃破エフェクトを設定できる。アスター2機はChestThrusterから力場を展開し、敵機の移動エフェクトは空欄。汎用のバーニアPrefabも用意する。[Inspectorの設定と追加手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)を参照。
 
 # 主要システム構成
 
@@ -178,6 +179,13 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 
 - 機体のBlade DirectionとEffect Direction、武器のEffect Directionで、発生元のローカル6方向から選べる。既定値は+Z。刀身Prefabを共有し、発生元ごとに別の軸を指定する。
 - アスターの既存の内蔵刀身と独立したBlade Prefabの両方に適用する。軌跡は刀身とともに回転するTipに追従し、Gripは従来の手の装着点に合う。[Inspector操作](COMBAT_PRESENTATION_GUIDE.md)
+
+
+## Ver.8　汎用移動・撃破エフェクト（開発タスク08、2026-12-23）
+
+- Movement Effectsの各行でPrefab、ソケット、ソケット基準の6方向と位置補正、XYZ倍率、開始・停止時間を指定する。移動コマンド全体で同じエフェクトを使い、停止時に収束する。アスターには `ChestThruster` の+Yへ半透明の力場を設定。
+- 撃破時は `MechExplosion` をソケットから生成する。視認できるアスターはDestroyの途中から、敵機は撃破時から再生する。爆発は発生位置で機体消滅後も再生し、寿命で破棄する。最後の撃破では勝敗を確定後に画面遷移を待機する。
+- 調整箇所と検証範囲は[Inspector設定とPrefab追加](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)および[開発記録](DEVELOPMENT_LOG.md)を参照。
 
 
 # 次の開発方針

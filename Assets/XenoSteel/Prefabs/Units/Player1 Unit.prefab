@@ -101,6 +101,9 @@ GameObject:
   - component: {fileID: 4847896816471874254}
   - component: {fileID: 3879237640903196162}
   - component: {fileID: 9097119056630480960}
+  - component: {fileID: 4376948740378408666}
+  - component: {fileID: 389204307382140005}
+  - component: {fileID: 4513710439066546444}
   m_Layer: 0
   m_Name: Player1 Unit
   m_TagString: Untagged
@@ -154,8 +157,10 @@ MonoBehaviour:
   _markAsDefendingFn: []
   _markAsMoving:
   - {fileID: 36093403065094120}
+  - {fileID: 389204307382140005}
   _unMarkAsMoving:
   - {fileID: 5490632736458031057}
+  - {fileID: 4513710439066546444}
   _markAsDestroyedFn:
   - {fileID: 1828813497203690916}
   _baseAbilities: []
@@ -326,6 +331,32 @@ MonoBehaviour:
   highlightObject: {fileID: 3868758084696713354}
   highlightCollider: {fileID: 0}
   visionLight: {fileID: 4543444120279070919}
+--- !u!114 &4376948740378408666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889404546449052493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b928765ce6e84e70a66e4d5deaf2e404, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movementEffects:
+  - effectPrefab: {fileID: 3603835924516002044, guid: 831427fae371a3a449fb487c63feedc2, type: 3}
+    socket: {fileID: 5286718669961401783}
+    direction: 3
+    positionOffset: {x: 0, y: 0.08, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    startDuration: 0.14
+    stopDuration: 0.22
+  explosionPrefab: {fileID: 5594107695568854871, guid: e055f49b42a9acf4bb1d12ba3cdf1780, type: 3}
+  explosionSocket: {fileID: 2640095526288681978}
+  explosionPositionOffset: {x: 0, y: 0, z: 0}
+  explosionScale: 1
+  explosionTime: 0.32
+  explosionLifetime: 1.65
 --- !u!1 &1475985202764374347
 GameObject:
   m_ObjectHideFlags: 0
@@ -599,6 +630,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7139901449843538749}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4513710439066546444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889404546449052493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 960a2e9f7cae42568edaaf9f55e54e7f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  unitEffects: {fileID: 4376948740378408666}
+  startMovement: 0
 --- !u!1 &4543444120279070919
 GameObject:
   m_ObjectHideFlags: 0
@@ -736,6 +781,20 @@ MonoBehaviour:
   visionLight: {fileID: 1125305906261600445}
   rangeMultiplier: 1
   intensity: 5
+--- !u!114 &389204307382140005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889404546449052493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 960a2e9f7cae42568edaaf9f55e54e7f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  unitEffects: {fileID: 4376948740378408666}
+  startMovement: 1
 --- !u!1 &7906399437068097867
 GameObject:
   m_ObjectHideFlags: 0
@@ -1044,6 +1103,11 @@ Transform:
 --- !u!4 &2640095526288681978 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -5887468024256353156, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
+  m_PrefabInstance: {fileID: 785882407834371974}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5286718669961401783 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4879141656630907441, guid: 43fdb4ed7994a964ea5a90573880f494, type: 3}
   m_PrefabInstance: {fileID: 785882407834371974}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &5826727245521824379 stripped

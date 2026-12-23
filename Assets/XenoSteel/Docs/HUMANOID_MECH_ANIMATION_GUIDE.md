@@ -30,11 +30,13 @@
 | `Hand.l/HandWeapon.l` | 左手の武器接続候補。左手装備を採用するときにWeapon Socketを差し替える |
 | `Hand.r/Blade.r`、`Hand.l/Blade.l` | アスターのBlade Socketは右側の `Blade.r`。左側は別の演出で使用する場合の候補 |
 | `Chest` | Attack PresentationのHit Socketに接続 |
-| `ChestThruster` | 胴体の噴射演出候補 |
+| `ChestThruster` | アスターの力場推進の発生点。方向とオフセットはユニットPrefabのMovement Effectsで調整する |
 
 上記はFBXからリグの子Transformとして取り込まれる。武器を追加するときは、武器PrefabのXenoSteelWeaponSocketにGrip SocketとEffect Socketを指定する。Grip Socketが空欄の場合は武器Prefabの原点を使う。BeamBladeはTipを登録し、そこから軌跡を生成する。刀身や射撃方向には発生点のローカル+Z、上には+Yを合わせる。アスターのArmatureはUnity上でスケール100。装着時は武器とエフェクトの寸法にボーン倍率を掛けない。[BlenderとUnityでの設定手順](COMBAT_PRESENTATION_GUIDE.md)
 
 刀身や発光の軸だけを変える場合は、機体のBlade Direction・Effect Direction、または武器のEffect Directionを使う。既存の接続点とエフェクトPrefabをそのまま使い、ローカル6方向から選べる。[Inspectorの設定手順](COMBAT_PRESENTATION_GUIDE.md)
+
+移動の開始と停止は、Move用AnimationHighlighterと同じUnity Unitのリストからエフェクト用Highlighterを呼ぶ。撃破エフェクトは既存の撃破通知を購読し、Destroyの再生と並行する。[移動・撃破エフェクトの設定手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)
 
 ## 攻撃クリップの追加
 
