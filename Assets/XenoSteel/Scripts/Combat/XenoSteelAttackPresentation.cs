@@ -6,7 +6,6 @@ using TurnBasedStrategyFramework.Common.Units;
 using TurnBasedStrategyFramework.Unity.Utilities;
 using UnityEngine;
 using XenoSteel.Information;
-using XenoSteel.Units;
 
 namespace XenoSteel.Combat
 {
@@ -58,16 +57,28 @@ namespace XenoSteel.Combat
                                  data.presentationType != PresentationType.NormalMotion))
                 return;
 
-            var facing = user is Component unit ? unit.GetComponent<XenoSteelUnitFacing>() : null;
             // 範囲内の非表示ユニットの方向を向かない。
-            var aim = cell ?? (XenoSteelUnitVisibility.CanPresent(selected) ? selected.CurrentCell : null);
-            if (facing != null && aim != null && user.CurrentCell != null)
+            bool aimsAtCell = skill.targetType == SkillTargetType.Cell;
+            var aim = skill.targetType switch
             {
-                var from = user.CurrentCell.WorldPosition;
-                var to = aim.WorldPosition;
-                if (from.x != to.x || from.z != to.z)
-                    facing.SetFacing(to.x - from.x, to.z - from.z);
+                SkillTargetType.Cell => cell,
+                SkillTargetType.Unit when XenoSteelUnitVisibility.CanPresent(selected) => selected.CurrentCell,
+                _ => null
+            };
+            var direction = Vector3.zero;
+            if (aim != null)
+            {
+                var targetPosition = aimsAtCell ? aim.WorldPosition : selected.WorldPosition;
+                direction = Vector3.ProjectOnPlane(targetPosition.ToVector3() - user.WorldPosition.ToVector3(),
+                    Vector3.up).normalized;
             }
+            var root = visualRoot;
+            if (root != null && user is Component unit &&
+                (root == unit.transform || !root.IsChildOf(unit.transform)))
+                root = null;
+
+            bool rotate = root != null && direction != Vector3.zero;
+            var originalRotation = rotate ? root.localRotation : Quaternion.identity;
 
             var instances = new List<GameObject>();
             GameObject weapon = null;
@@ -116,7 +127,7 @@ namespace XenoSteel.Combat
                 applyEffects();
             }
 
-            bool ShotTargetVisible() => cell != null || XenoSteelUnitVisibility.CanPresent(selected);
+            bool ShotTargetVisible() => aimsAtCell || XenoSteelUnitVisibility.CanPresent(selected);
 
             void Tick(float progress)
             {
@@ -191,7 +202,7 @@ namespace XenoSteel.Combat
                         var origin = EffectOrigin(weapon, out _) ?? effectSocket;
                         if (shotVisible && origin != null && origin.gameObject.activeInHierarchy)
                         {
-                            var targetSocket = cell == null ? HitSocket(selected) : null;
+                            var targetSocket = aimsAtCell ? null : HitSocket(selected);
                             shots.FireDueShots(origin, targetSocket != null ? targetSocket.position : aim.WorldPosition.ToVector3());
                         }
                     }
@@ -221,8 +232,11 @@ namespace XenoSteel.Combat
 
             try
             {
+                if (rotate)
+                    root.rotation = Quaternion.LookRotation(direction, Vector3.up);
+
                 if (data.presentationType == PresentationType.SimpleMotion)
-                    await PlaySimpleMotion(data, user, facing, Tick);
+                    await PlaySimpleMotion(data, user, root, Tick);
                 else
                     await PlayAnimatorMotion(data, user, Tick);
 
@@ -245,6 +259,9 @@ namespace XenoSteel.Combat
             }
             finally
             {
+                if (rotate && root != null)
+                    root.localRotation = originalRotation;
+
                 shots?.Clear();
                 foreach (var instance in instances)
                 {
@@ -307,30 +324,24 @@ namespace XenoSteel.Combat
         }
 
         private async Task PlaySimpleMotion(
-            XenoSteelCombatPresentationData data, IUnit user, XenoSteelUnitFacing facing,
+            XenoSteelCombatPresentationData data, IUnit user, Transform root,
             Action<float> tick)
         {
-            if (visualRoot == null || facing == null || !(data.attackDuration > 0f))
+            if (root == null || !(data.attackDuration > 0f))
                 return;
 
-            Vector3 direction = facing.Direction switch
-            {
-                XenoSteelUnitFacing.FacingDirection.Down => Vector3.back,
-                XenoSteelUnitFacing.FacingDirection.Right => Vector3.right,
-                XenoSteelUnitFacing.FacingDirection.Left => Vector3.left,
-                _ => Vector3.forward
-            };
-
-            Vector3 start = visualRoot.position;
+            Vector3 direction = Vector3.ProjectOnPlane(root.forward, Vector3.up).normalized;
+            Vector3 start = root.localPosition;
+            Vector3 startWorld = root.position;
             float elapsed = 0;
             float duration = Mathf.Min(data.attackDuration, 10f);
             try
             {
-                while (this != null && isActiveAndEnabled && visualRoot != null &&
+                while (this != null && isActiveAndEnabled && root != null &&
                        XenoSteelUnitVisibility.CanPresent(user))
                 {
                     float t = Mathf.Clamp01(elapsed / duration);
-                    visualRoot.position = start + direction * (data.attackDistance * (1 - Mathf.Abs(2 * t - 1)));
+                    root.position = startWorld + direction * (data.attackDistance * (1 - Mathf.Abs(2 * t - 1)));
                     tick(t);
                     if (t >= 1f)
                         break;
@@ -340,8 +351,8 @@ namespace XenoSteel.Combat
             }
             finally
             {
-                if (visualRoot != null)
-                    visualRoot.position = start;
+                if (root != null)
+                    root.localPosition = start;
             }
         }
 

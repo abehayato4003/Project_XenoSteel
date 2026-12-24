@@ -11,6 +11,7 @@
 - ステージ選択、StageDataによる次ステージ接続、PlayerPrefsによるステージクリア・解放状態、敵全滅/味方敗北条件と結果処理。
 - マップ上でSimpleMotionまたはAnimatorの攻撃モーションを1発動1回再生する。機体別の差し替え、武器、攻撃・被弾エフェクト、効果音と効果時刻を設定できる。[制作手順と確認項目](COMBAT_PRESENTATION_GUIDE.md)を参照。
 - Ver.10では1機体で複数の攻撃クリップを切り替えられる。発動するPresentation DataのClipを機体ごとの実行時Override Controllerへ設定する。射撃はBeam・直進Projectileを選択でき、Shot Count／Intervalで演出上の連射を構成する。既存のWeapon Socket・Grip・Effect Socketと被弾点を使用し、初弾と既存Skill Effectを同期する。Battle_001のアスターの4枠目に制作者のBNライフルを接続した。[設定・検証手順](COMBAT_PRESENTATION_GUIDE.md#射撃兵装を追加する)
+- Ver.10.1では攻撃演出の間だけVisual Rootが選択した視認対象または選択セルの水平角に向く。SimpleMotionの前進は外観の正面に沿う。演出終了・中断時に元の外観姿勢へ戻り、通常の4方向とグリッド上の位置を保つ。
 - 機体ごとの移動エフェクトと撃破エフェクトを設定できる。アスター2機はChestThrusterから力場を展開し、敵機の移動エフェクトは空欄。汎用のバーニアPrefabも用意する。[Inspectorの設定と追加手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)を参照。
 
 # 主要システム構成

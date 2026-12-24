@@ -93,6 +93,12 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 
 複製したPlayer1 UnitのXenoSteelAttackPresentationでBlade Directionを+Xにし、ビームサーベルを使う。刀身が `Blade.r` のローカル+Xに出て、軌跡が先端を追うことを確認する。手持ち型では武器PrefabのEffect Directionで同様に調整する。握りの位置・角度は従来のWeapon SocketとGrip Socketで合わせる。
 
+### 攻撃演出中の向きを確認する
+
+1. `Battle_001` で対象がアスターから斜めに見える位置に移動し、4枠目のBNライフルを選ぶ。1マスずつずれた約45度の方向と、縦横の距離が異なる方向で、それぞれ武器の構えとビームの水平方向を確認する。演出が終わると攻撃前の向きに戻る。
+2. ビームサーベル、セル対象、None対象も確認する。範囲攻撃は選択対象か選択セルが基準になる。None、同じ水平位置、視界外のユニットを選択対象とする場合は、開始時の向きを保つ。SimpleMotionの前進はそのときの外観の正面に沿う。
+3. 新規機体ではXenoSteelAttackPresentationの **Visual Root** に、Animatorと武器の装着点を含む外観側の子Transformを指定する。外観のローカル+Zを正面とし、操作用Colliderはユニット側に置く。既存のアスターと敵機には追加のInspector設定やFBX再出力は不要。
+
 ### 射撃兵装を追加する
 
 1. Blenderで実モデルと `Grip`・`Emitter` を同時に書き出す。ボーンを使う場合は非変形ボーンも含める。`Grip` の原点と軸を装着側の `HandWeapon.r` などと合わせ、`Emitter` は銃口に置く。モーションは機体と同じルート階層・基準姿勢・スケールで書き出し、照準、発射、反動、復帰が分かるActionを作る。FBXの書き出し範囲とfpsを記録する。
