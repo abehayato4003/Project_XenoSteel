@@ -10,6 +10,7 @@
 - 視界セル計算、敵味方の可視化、Fog/Light/Overlay、レーダー探知と精度、敵情報の確認済み/最終位置保持、戦術マップの味方・敵・最終確認マーカー。
 - ステージ選択、StageDataによる次ステージ接続、PlayerPrefsによるステージクリア・解放状態、敵全滅/味方敗北条件と結果処理。
 - マップ上でSimpleMotionまたはAnimatorの攻撃モーションを1発動1回再生する。機体別の差し替え、武器、攻撃・被弾エフェクト、効果音と効果時刻を設定できる。[制作手順と確認項目](COMBAT_PRESENTATION_GUIDE.md)を参照。
+- Ver.10では1機体で複数の攻撃クリップを切り替えられる。発動するPresentation DataのClipを機体ごとの実行時Override Controllerへ設定する。射撃はBeam・直進Projectileを選択でき、Shot Count／Intervalで演出上の連射を構成する。既存のWeapon Socket・Grip・Effect Socketと被弾点を使用し、初弾と既存Skill Effectを同期する。Battle_001のアスターの4枠目に制作者のBNライフルを接続した。[設定・検証手順](COMBAT_PRESENTATION_GUIDE.md#射撃兵装を追加する)
 - 機体ごとの移動エフェクトと撃破エフェクトを設定できる。アスター2機はChestThrusterから力場を展開し、敵機の移動エフェクトは空欄。汎用のバーニアPrefabも用意する。[Inspectorの設定と追加手順](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md)を参照。
 
 # 主要システム構成
@@ -64,7 +65,7 @@
 - 警戒/オーバーウォッチ状態、ステルス/レーダー範囲の一時変化、解除条件。
 - 被弾時確率反撃、死亡時レーダー付与、警戒効果、通信妨害・通信傍受の各Effect。
 - 編成・出撃選択、経験値/レベル/成長/Skill解放、ユニット編成・成長を含むセーブ/ロード。
-- Timeline専用戦闘演出、Special演出、カットイン、アスターのビームサーベル以外の専用攻撃アニメーション、統一UIとバランス調整。
+- Timeline専用戦闘演出、Special演出、カットイン、曲射や誘導、アスターのビームサーベル・BNライフル以外の専用攻撃アニメーション、統一UIとバランス調整。
 - Dialogue専用Scene、イベントデータ駆動の会話、戦闘前後遷移、StageFlowController。
 - セルTriggerIDを起点にした戦闘中イベント、会話・増援・演出。
 - ゲームデザインに列挙された調査地点、アイテム回収、任務目標の汎用システム。現行確認範囲では敵全滅/味方敗北が主な勝敗条件。

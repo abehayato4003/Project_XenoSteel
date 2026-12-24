@@ -296,9 +296,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   visualRoot: {fileID: 2899289903920324492}
   animator: {fileID: 6593998053860112919}
+  attackSlot: {fileID: 7400000, guid: ccab388abb40fd34cab14ccb24938760, type: 2}
   overrides:
   - skill: {fileID: 11400000, guid: d6d91781a1ae86c4e833ee1d982eb0c0, type: 2}
     presentation: {fileID: 11400000, guid: dd911be6d4ddb9c41bd26557dcd2eafb, type: 2}
+  - skill: {fileID: 11400000, guid: 6a5cbb1c50b50884da92100a166b2679, type: 2}
+    presentation: {fileID: 11400000, guid: 77b21b39ecdf70a40a8308ccfa024ea4, type: 2}
   weaponSocket: {fileID: 5826727245521824379}
   bladeSocket: {fileID: 397958658063621638}
   effectSocket: {fileID: 0}

@@ -638,3 +638,56 @@ Unity 6000.0.41f1、Direct3D 11のバッチPlay ModeでBattle_001を実行した
 ### 次の開発候補
 
 初任務の通常のカメラ距離で、視界フィルターの濃さと環境ライティングを通して確認する。
+
+## Ver.10（開発タスク10） 汎用射撃演出と複数攻撃モーション対応
+
+### 実装日
+
+2026-12-24
+
+### 開発目的
+
+同じ機体がスキルごとに武器と攻撃クリップを切り替えられるようにし、共通の戦闘経路で射撃を表示する。最初の実用例はアスターのBNライフル。
+
+### 実装内容
+
+- Presentation DataのAttack Animationを発動時に機体の実行時Animator Override Controllerへ設定する。共通 `HumanoidMech` の `AttackSlot` と `AttackTrigger` を使い、Controller資産の既存のOverrideを機体ごとに引き継ぐ。
+- Beamは銃口から対象まで瞬時に表示し、Projectileは直進する。どちらも発射数、間隔、発射時刻、倍率を設定できる。銃口の追従発光はEffect Directionで向きを決め、射撃本体は選択対象へ向ける。射撃本体のワールド寸法はFBXのボーン倍率から独立する。
+- 提供のGeneric射撃モーションとPBR素材を接続した。`Aster_BNRifle.fbx` の `Scene` はUnity上で1～25フレーム、24 fps、1秒。変換パス30本がアスターに一致する。`BNRifle.fbx` のGripとEmitterを表示Prefabから参照し、URP/Litに4枚のPBRテクスチャを設定。武器のGripとHandWeapon.rで軸が異なり銃身が上を向いたため、発射フレームで機体正面を向くように武器PrefabのGrip Rotation Offsetを調整した。FBX本体とボーンは制作時のまま。
+- アスター2機で既存の `BNRifle` を4枠目に接続し、機体別Overridesを登録した。制作者が設定した射程9、EN消費80、威力160を暫定値として使う。射撃モーションの照準保持から反動へ移る直前を発射に選び、Fire Time・Impact Timeは約0.333、仮のBeamは0.12秒、武器表示は0～0.99とした。
+
+### 変更した主要ファイル
+
+- [XenoSteelAttackPresentation.cs](../Scripts/Combat/XenoSteelAttackPresentation.cs)、[XenoSteelShotPlayback.cs](../Scripts/Combat/XenoSteelShotPlayback.cs)、[XenoSteelWeaponSocket.cs](../Scripts/Combat/XenoSteelWeaponSocket.cs)、[XenoSteelCombatPresentationData.cs](../Data/Units/XenoSteelCombatPresentationData.cs)
+- [Player1 Unit.prefab](../Prefabs/Units/Player1%20Unit.prefab)、[PlayerTest_Data.asset](../Data/Units/UnitData/PlayerTest_Data.asset)、[BNRifle.asset](../Data/Units/Skills/BNRifle.asset)、[AsterBNRifle.asset](../Data/Units/PresentationData/AsterBNRifle.asset)
+- [BNRifle.prefab](../Prefabs/Weapons/BNRifle.prefab)、[ライフルのURP/Lit素材](../Art/Materials/Weapon/BNRifle.mat)、[NeedleBeam.prefab](../Prefabs/Effects/NeedleBeam.prefab)、[NeedleBeam.mat](../Art/Materials/Combat/NeedleBeam.mat)
+
+### 仕様上の変更点
+
+Beamは表示開始時、Projectileは初弾到達時が命中の基準になる。Impact Timeを後に設定した場合はその時刻まで待つ。既存AbilityのEffect適用・EN/AP消費・ターン進行は各発動につき1回。射撃が未設定または演出が中断された場合は、既存Abilityが未適用の効果を処理する。発射と描画は既存の視認許可に従う。連射はモーション中に行い、発射済みの弾体は到達まで継続する。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1、Direct3D 11、Battle_001の隔離コピーでバッチPlay Modeを実行した。制作者のローカル編集込みで戦闘・射撃160項目、移動・撃破・勝敗遷移66項目、視界と照明40項目が成功した。コミット対象と同じ戦闘構成でも戦闘・射撃160項目が成功した。いずれも失敗0。
+
+- UIの4枠目から実際のBNライフルを発動し、ENが500から420へ減り、1回の被弾と次ターンへの遷移を確認した。同じアスターでライフル→サーベル→ライフルを再生し、2機目でも同じSkillを使用した。Clip、武器、Gripの位置と補正角、サイズ、共有Override Controllerの初期サーベル設定、演出後のIdleと除去を確認した。
+- 検証用Prefabと一時データでBeam・Projectileを各3連射。Projectileは速度5、射程1マスと4マスで初弾から被弾まで約0.10秒と0.58秒。発射間隔、初弾からの被弾、サイズ、ダメージ・EN・ターン各1回、発射元または標的を非表示にした途中の後始末を確認した。
+- 敵AIには検証用に同じSkillDataと固定発生点のSimpleMotionを割り当て、通常のBehaviour Treeから射撃と効果適用を確認した。敵が視界外の場合はビームと被弾描画を抑制した。レーダーのみの探知、視界フィルター、Battle_demoへの描画影響、既存のビームサーベル、移動と撃破も確認した。
+- 敵の配置と視認状態、飛翔用の球体Prefabと試験用スキル値、敵AI用の演出設定、クローズアップ画角はテスト用。戦闘・射撃スイートでは結果ハンドラーを無効化した。勝敗遷移は別のスイートで試験用ステージIDを使って確認した。
+- [通常カメラの射撃画面](../../../Docs/Screenshots/Ver10/RifleBeam_UI.png)と[握り・銃口の確認画面](../../../Docs/Screenshots/Ver10/RifleBeam_Close.png)。
+
+コミットには兵装素材とアスター4枠目の登録、演出の配線を含めた。制作者が並行して調整したレーダー値、機体の高さ・接続方向、Battle_001とVolume Profile、フォントとTMPはローカルに保全した。
+
+### 既知の問題・未確認
+
+- 表示素材のNeedleBeamと発射時刻は暫定。効果音はSounds空欄のため、素材を用いた聴感の調整は未実施。射程・威力・EN消費のゲームバランス、実マウス操作、ビルド版は未確認。
+
+### 制作者が行う手動作業
+
+1. `Battle_001` でBNライフルを選び、発射、反動、ビームの太さと被弾のタイミングを通常カメラで確認する。`AsterBNRifle.asset` のFire Time・Impact Time・Weapon Show/Hide Time・Beam Durationと `NeedleBeam.prefab` のCoreおよびMaterialで調整する。
+2. 握りを変更する場合は `BNRifle.prefab` のGrip Rotation OffsetとEffect Directionを確認する。軸補正をモデルへ反映する場合はBlenderでGripとEmitterの位置・軸を揃え、Unityで発射フレームを再確認する。
+3. 新規武器や機体に追加する場合は、[BlenderとUnityの射撃兵装追加手順](COMBAT_PRESENTATION_GUIDE.md#射撃兵装を追加する)に沿ってFBXを出力し、Socket・URP素材・Clip・Presentation Overridesを設定する。効果音の素材が揃ったらPresentation DataのSoundsにClipと正規化時刻を指定する。
+
+### 次の開発候補
+
+初任務の実戦配置でサーベルとBNライフルの距離・威力・消費ENと戦闘テンポを確認する。

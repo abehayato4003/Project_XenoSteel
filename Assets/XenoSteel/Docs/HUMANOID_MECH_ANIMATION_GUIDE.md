@@ -42,4 +42,4 @@
 
 提供された [Aster_BeamSaber.fbx](../Art/Animations/Aster/Aster_BeamSaber.fbx) は `Scene` テイクの1～25フレーム、24 fps、1秒。Generic、No Avatar、Preserve Hierarchyオン、Optimize Game Objectsオフ。クリップ名を `Aster_BeamSaber` とし、Loop Timeをオフ、ルート回転・垂直・水平変位はBake Into Poseにする。共通Idleと30本の変換パスが一致する。
 
-`HumanoidMech.controller` のAttackに差し替え用の `AttackSlot` を配置している。アスターの `Aster.overrideController` はこのスロットを `Aster_BeamSaber` に差し替える。別機体では同じベースControllerを持つOverride Controllerを作り、AttackSlotにその機体のClipを指定する。機体のOverridesから参照するNormalMotionにも同じClipを登録し、`AttackTrigger` とImpact Timeを設定する。具体例は[戦闘演出ガイド](COMBAT_PRESENTATION_GUIDE.md)を参照。
+`HumanoidMech.controller` のAttackは共通の `AttackSlot` を使用する。機体PrefabのXenoSteelAttackPresentationで **Attack Slot** に `AttackSlot.anim` を指定する。機体のOverridesから参照する各NormalMotionに **Attack Animation** と **AttackTrigger** を指定すると、発動ごとにその機体の実行時Override Controllerで置き換わる。`Aster.overrideController` のサーベルは初期設定として使われる。新しい兵装はPresentation DataとSkillの組を追加する。[新規武器のBlender・Unity操作](COMBAT_PRESENTATION_GUIDE.md#射撃兵装を追加する)

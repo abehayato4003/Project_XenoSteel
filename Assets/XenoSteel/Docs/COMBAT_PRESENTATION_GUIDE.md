@@ -37,7 +37,7 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 
 - Base Layerの初期状態を待機にする。Trigger型のパラメーターを追加し、待機から攻撃への遷移条件に指定。Has Exit Timeはオフ、Transition Durationはまず0にする。
 - 攻撃StateのMotionに、演出データのAttack Animationと同じClipを指定。Speedはまず1。攻撃から待機へはHas Exit Timeオン、Exit Time 1で戻す。攻撃の途中で別Stateへ抜ける条件は外す。
-- 共通 `HumanoidMech.controller` を使用する機体では、Animator Override Controllerを作り、ベースControllerに `HumanoidMech`、`AttackSlot` にその機体の攻撃Clipを指定する。演出データのAttack Animationにも同じClipを指定する。
+- 共通 `HumanoidMech.controller` を使用する機体では、XenoSteelAttackPresentationの **Attack Slot** に `Art/Animations/Common/HumanoidMech/AttackSlot.anim` を設定する。NormalMotionの **Attack Animation** を発動ごとにその機体専用の実行時Override Controllerへ設定し、同じ `AttackTrigger` を使う。既存のアセット上のOverrideは初期値として読み込む。Attack Slot欄を空にした従来型のControllerでは、指定ClipがAnimatorに登録されている必要がある。
 - 旧 `Prefabs/Units/Mechs/AsterController.controller` は `Aster_Rest → Aster_BeamSaber → Aster_Rest`、Triggerは `AttackTrigger`。移動Stateへの条件なし遷移は解除済み。
 - **Animation Eventの追加は不要。** 効果の発生元は演出データのImpact Timeだけ。旧OnAttackTimingは互換用で何も実行しない。ClipやPrefabにダメージを別途適用するスクリプトを付けない。
 
@@ -92,6 +92,27 @@ Battle_001のアスター2機は、共通Genericリグとアスター用のAnima
 | 刀身先端の軌跡 | Tipの回転に追従する。BeamBladeの **Effect Direction** は+Zのまま使うと、刀身側で選んだ向きがそのまま反映される |
 
 複製したPlayer1 UnitのXenoSteelAttackPresentationでBlade Directionを+Xにし、ビームサーベルを使う。刀身が `Blade.r` のローカル+Xに出て、軌跡が先端を追うことを確認する。手持ち型では武器PrefabのEffect Directionで同様に調整する。握りの位置・角度は従来のWeapon SocketとGrip Socketで合わせる。
+
+### 射撃兵装を追加する
+
+1. Blenderで実モデルと `Grip`・`Emitter` を同時に書き出す。ボーンを使う場合は非変形ボーンも含める。`Grip` の原点と軸を装着側の `HandWeapon.r` などと合わせ、`Emitter` は銃口に置く。モーションは機体と同じルート階層・基準姿勢・スケールで書き出し、照準、発射、反動、復帰が分かるActionを作る。FBXの書き出し範囲とfpsを記録する。
+2. UnityでモーションFBXの **Rig** をGeneric・No Avatar、モデル側の階層を保持し、**Optimize Game Objects** をオフにする。**Animation** のTakeを切り出し、Loop Timeをオフ、ルート回転・垂直・水平位置をBake Into Poseにする。Animationウィンドウから機体でプレビューして、子ボーンが動くことを確認する。
+3. 武器FBXをPrefabの子に置き、ルートのXenoSteelWeaponSocketに **Grip Socket** と **Effect Socket** を割り当てる。URP/LitでBase Map、Normal Map、Metallic（αにSmoothness）、Emissionを指定する。NormalのTexture TypeはNormal Map、MetallicはsRGBオフ。Prefab内の寸法は実寸で調整する。握りの軸が異なる場合はPlay中に接続点の座標軸を確認し、武器の **Grip Rotation Offset** で機体のWeapon Socketに対する角度を調整する。握り位置を変える場合はBlenderでGripの位置を調整するか、UnityでGrip配下に補正用Transformを置いてGrip Socketに割り当てる。
+4. Presentation Dataを作成し、**NormalMotion / AttackTrigger / Attack Animation**、**Weapon Prefab** を設定する。機体Prefabの **Attack Slot** と **Weapon Socket** を確認し、**Overrides** にSkillとPresentation Dataの組を設定する。別機体でも同じSkillDataを登録できる。固定砲などはWeapon Prefabを空欄にし、機体側の **Effect Socket** を指定する。
+5. **Shot Type** をBeamまたはProjectileにし、**Shot Prefab** を設定する。武器が表示中なら武器のEffect Socketを優先し、それ以外は機体のEffect Socketを使う。**Attack Effect Prefab** は銃口発光などの追従素材に使い、選んだ接続点の **Effect Direction** がその発光の軸になる。BeamとProjectileの+Zは発射時に視認できる対象のHit Socket、または選択セル・対象セルへ向く。飛翔はワールド空間を直進する。
+6. **Weapon Show Time／Weapon Hide Time、Fire Time、Impact Time、Sounds** はモーション開始0から終了1までの比率。**Shot Count** が2以上なら連射になり、**Shot Interval** と **Beam Duration** は秒、**Projectile Speed** はワールド単位/秒。発射と連射はモーション中に行う。武器から撃つ場合は全弾の発射を武器の表示区間に収める。発射済みの弾体はモーション終了後も着弾まで進む。飛翔とビーム表示の上限は各10秒。
+7. Beamの着弾と同時にスキル効果を出す場合はImpact TimeをFire Timeに合わせる。ProjectileではImpact Timeを初弾着弾の最早時刻として使う。Impact TimeをFire Time以下にすると初弾の距離に応じた到達フレームに被弾とEffectが揃う。連射の2発目以降は表示のみ。表示中の発射元と対象の視認許可を確認し、視界外へ変わった弾は消去される。
+
+#### 交換用のShot Prefab
+
+- Beamはルート原点からローカル+Zの1単位まで伸びる素材を作る。実行時にこの軸が距離に合わせて伸び、**Shot Scale** は横方向の太さに反映される。`Prefabs/Effects/NeedleBeam.prefab` の `Core` のScale X/Zが太さ、`Art/Materials/Combat/NeedleBeam.mat` の **Emission** のHDR色・Intensityが色と発光強度。表示時間はPresentation Dataの **Beam Duration** を調整する。
+- Projectileはルートの原点を弾体の中心、+Zを進行方向にした素材を作る。**Shot Scale** は全軸に反映される。どちらのPrefabも有効なルートで作り、Colliderや攻撃処理は付けない。銃口で接続点の軸に沿った発光を使う場合は **Attack Effect Prefab** に渡す。
+
+#### アスターのライフル構成
+
+`Player1 Unit` を使うBattle_001のアスター2機が、既存の `BNRifle` を4枠目に持つ。`AsterBNRifle` の発射とImpactは、`Aster_BNRifle.fbx` の照準保持が終わる直前のBlender上の10フレーム目を基準に約0.333とした。武器は0～0.99、ビームは0.12秒。被弾は既存 `BeamHit`、Soundsは空欄。SkillDataは制作者が設定した射程9・EN消費80・威力160の暫定値を使用する。別の射程や発射方式は、複製した検証環境のPresentation DataとSkillDataで確認できる。
+
+発射姿勢で `HandWeapon.r` に武器の `Grip` を合わせると銃身が上を向いたため、`Prefabs/Weapons/BNRifle.prefab` の **Grip Rotation Offset** を発射フレームの機体正面を基準に設定した。Gripの原点と機体側の装着点は一致する。銃口の **Effect Direction** はEmitterのローカル+Y。右手の握り角を変えたモーションに更新する場合は、発射フレームで武器の補正角を確認する。
 
 ### アスターのビームサーベルを調整する
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using TurnBasedStrategyFramework.Common.Cells;
 using TurnBasedStrategyFramework.Common.Units;
+using TurnBasedStrategyFramework.Unity.Utilities;
 using UnityEngine;
 using XenoSteel.Information;
 using XenoSteel.Units;
@@ -20,7 +21,11 @@ namespace XenoSteel.Combat
 
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Animator animator;
+        [Tooltip("共有ControllerのAttack Stateに配置した元のクリップ。")]
+        [SerializeField] private AnimationClip attackSlot;
         [SerializeField] private SkillOverride[] overrides;
+
+        private AnimatorOverrideController runtimeOverrides;
 
         [Header("接続点")]
         [SerializeField] private Transform weaponSocket;
@@ -71,6 +76,10 @@ namespace XenoSteel.Combat
             GameObject effect = null;
             AudioSource audioSource = null;
             float previous = -1f;
+            bool impactPlayed = false;
+            bool shotStarted = false;
+            var shots = data.shotType != ShotType.None && data.shotPrefab != null && data.shotPrefab.activeSelf && aim != null
+                ? new XenoSteelShotPlayback(data) : null;
             var mount = data.useBladeSocket ? bladeSocket : weaponSocket;
             bool separateBlade = data.bladePrefab != null;
             float bladeStart = separateBlade ? data.bladeShowTime : data.weaponShowTime;
@@ -87,10 +96,37 @@ namespace XenoSteel.Combat
                 return instance;
             }
 
+            void Impact(float progress)
+            {
+                if (impactPlayed || progress < data.impactTime ||
+                    (shots != null && (!shotStarted || !shots.FirstShotArrived)))
+                    return;
+
+                impactPlayed = true;
+                if (data.hitEffectPrefab != null)
+                {
+                    foreach (var target in targets)
+                    {
+                        if (target == null || target.Health <= 0 || !XenoSteelUnitVisibility.CanPresent(target))
+                            continue;
+
+                        Spawn(data.hitEffectPrefab, HitSocket(target));
+                    }
+                }
+                applyEffects();
+            }
+
+            bool ShotTargetVisible() => cell != null || XenoSteelUnitVisibility.CanPresent(selected);
+
             void Tick(float progress)
             {
+                bool shotVisible = shots != null && ShotTargetVisible();
+                shots?.Advance(shotVisible);
                 if (progress <= previous)
+                {
+                    Impact(progress);
                     return;
+                }
 
                 // 同じフレームでは装着、刀身、軌跡の順に発生点を用意する。
                 if (previous < data.weaponShowTime && progress >= data.weaponShowTime &&
@@ -147,6 +183,19 @@ namespace XenoSteel.Combat
                 if (effect != null && progress >= data.effectStopTime)
                     effect.SetActive(false);
 
+                if (shots != null)
+                {
+                    if (progress >= data.fireTime)
+                    {
+                        shotStarted = true;
+                        var origin = EffectOrigin(weapon, out _) ?? effectSocket;
+                        if (shotVisible && origin != null && origin.gameObject.activeInHierarchy)
+                        {
+                            var targetSocket = cell == null ? HitSocket(selected) : null;
+                            shots.FireDueShots(origin, targetSocket != null ? targetSocket.position : aim.WorldPosition.ToVector3());
+                        }
+                    }
+                }
                 if (data.sounds != null)
                 {
                     foreach (var cue in data.sounds)
@@ -166,22 +215,7 @@ namespace XenoSteel.Combat
                     }
                 }
 
-                if (previous < data.impactTime && progress >= data.impactTime)
-                {
-                    if (data.hitEffectPrefab != null)
-                    {
-                        foreach (var target in targets)
-                        {
-                            if (target == null || target.Health <= 0 || !XenoSteelUnitVisibility.CanPresent(target))
-                                continue;
-
-                            var receiver = ((Component)target).GetComponent<XenoSteelAttackPresentation>();
-                            if (receiver != null)
-                                Spawn(data.hitEffectPrefab, receiver.hitSocket);
-                        }
-                    }
-                    applyEffects();
-                }
+                Impact(progress);
                 previous = progress;
             }
 
@@ -191,9 +225,27 @@ namespace XenoSteel.Combat
                     await PlaySimpleMotion(data, user, facing, Tick);
                 else
                     await PlayAnimatorMotion(data, user, Tick);
+
+                if (shots != null)
+                {
+                    if (weapon != null)
+                        weapon.SetActive(false);
+                    if (effect != null)
+                        effect.SetActive(false);
+                    while (shots.HasActiveShots)
+                    {
+                        await Awaitable.NextFrameAsync();
+                        if (this == null || !isActiveAndEnabled || !XenoSteelUnitVisibility.CanPresent(user))
+                            break;
+
+                        shots.Advance(ShotTargetVisible());
+                        Impact(previous);
+                    }
+                }
             }
             finally
             {
+                shots?.Clear();
                 foreach (var instance in instances)
                 {
                     if (instance == null)
@@ -203,6 +255,10 @@ namespace XenoSteel.Combat
                 }
             }
         }
+
+        private static Transform HitSocket(IUnit unit) => unit is Component component &&
+            component != null && component.TryGetComponent<XenoSteelAttackPresentation>(out var receiver)
+                ? receiver.hitSocket : null;
 
         private static Transform EffectOrigin(GameObject instance, out SocketDirection direction)
         {
@@ -229,7 +285,8 @@ namespace XenoSteel.Combat
                 sockets.gripSocket != null && sockets.gripSocket.IsChildOf(root))
             {
                 grip = sockets.gripSocket;
-                rotation = Quaternion.Inverse(Quaternion.Inverse(root.rotation) * grip.rotation);
+                rotation = Quaternion.Euler(sockets.gripRotationOffset) *
+                    Quaternion.Inverse(Quaternion.Inverse(root.rotation) * grip.rotation);
             }
 
             // 装着姿勢で各軸に掛かる倍率を相殺し、Prefabの寸法を保つ。
@@ -295,16 +352,16 @@ namespace XenoSteel.Combat
             var clip = data.attackAnimation;
             if (animator == null || !animator.isActiveAndEnabled ||
                 animator.runtimeAnimatorController == null || clip == null ||
-                Array.IndexOf(animator.runtimeAnimatorController.animationClips, clip) < 0 ||
                 string.IsNullOrEmpty(trigger) ||
                 !Array.Exists(animator.parameters, p => p.type == AnimatorControllerParameterType.Trigger &&
-                                                      p.name == trigger))
+                                                      p.name == trigger) || !PrepareAttackClip(clip))
                 return;
 
             var clips = new List<AnimatorClipInfo>();
             Predicate<AnimatorClipInfo> isAttack = info => info.clip == clip;
             bool started = false;
             float elapsed = 0f;
+            float endEstimate = float.PositiveInfinity;
             // 遷移不成立・停止中のAnimatorを無期限に待たない。
             float timeout = Mathf.Clamp(clip.length * 3f + 0.5f, 1f, 10f);
             animator.SetTrigger(trigger);
@@ -323,13 +380,19 @@ namespace XenoSteel.Combat
                     animator.GetCurrentAnimatorClipInfo(0, clips);
                     if (!clips.Exists(isAttack))
                     {
+                        if (started && elapsed >= endEstimate)
+                            tick(1f);
                         if (started || elapsed >= 0.5f)
                             break;
                         continue;
                     }
 
                     started = true;
-                    float t = Mathf.Clamp01(animator.GetCurrentAnimatorStateInfo(0).normalizedTime);
+                    var state = animator.GetCurrentAnimatorStateInfo(0);
+                    float t = Mathf.Clamp01(state.normalizedTime);
+                    float speed = animator.speed * state.speed * state.speedMultiplier;
+                    if (speed > 0f)
+                        endEstimate = elapsed + (1f - t) * state.length / speed;
                     tick(t);
                     if (t >= 1f)
                         break;
@@ -340,6 +403,49 @@ namespace XenoSteel.Combat
                 if (animator != null && animator.runtimeAnimatorController != null)
                     animator.ResetTrigger(trigger);
             }
+        }
+
+        private bool PrepareAttackClip(AnimationClip clip)
+        {
+            var controller = animator.runtimeAnimatorController;
+            if (attackSlot == null)
+                return Array.IndexOf(controller.animationClips, clip) >= 0;
+
+            if (runtimeOverrides == null || controller != runtimeOverrides)
+            {
+                var assetOverrides = controller as AnimatorOverrideController;
+                var instance = new AnimatorOverrideController(assetOverrides != null
+                    ? assetOverrides.runtimeAnimatorController : controller);
+                var clips = new List<KeyValuePair<AnimationClip, AnimationClip>>(instance.overridesCount);
+                if (assetOverrides != null)
+                    assetOverrides.GetOverrides(clips);
+                else
+                    instance.GetOverrides(clips);
+
+                int slot = clips.FindIndex(pair => pair.Key == attackSlot);
+                if (slot < 0)
+                {
+                    Destroy(instance);
+                    return false;
+                }
+
+                clips[slot] = new KeyValuePair<AnimationClip, AnimationClip>(attackSlot, clip);
+                instance.ApplyOverrides(clips);
+                if (runtimeOverrides != null)
+                    Destroy(runtimeOverrides);
+                runtimeOverrides = instance;
+                animator.runtimeAnimatorController = instance;
+            }
+            else if (runtimeOverrides[attackSlot] != clip)
+                runtimeOverrides[attackSlot] = clip;
+
+            return true;
+        }
+
+        private void OnDestroy()
+        {
+            if (runtimeOverrides != null)
+                Destroy(runtimeOverrides);
         }
 
         // 旧Clipとの互換用。効果はデータのimpactTimeだけで発火する。

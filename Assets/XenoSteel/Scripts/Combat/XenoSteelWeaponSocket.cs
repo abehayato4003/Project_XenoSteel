@@ -29,6 +29,8 @@ namespace XenoSteel.Combat
     public sealed class XenoSteelWeaponSocket : MonoBehaviour
     {
         public Transform gripSocket;
+        [Tooltip("機体のWeapon Socketのローカル軸で握り姿勢を補正する。Gripの位置は変わらない。")]
+        public Vector3 gripRotationOffset;
         public Transform effectSocket;
         public SocketDirection effectDirection;
     }

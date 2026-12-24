@@ -10,6 +10,13 @@ namespace XenoSteel.Combat
         Special
     }
 
+    public enum ShotType
+    {
+        None,
+        Beam,
+        Projectile
+    }
+
     [CreateAssetMenu(
         fileName = "NewCombatPresentationData",
         menuName = "XenoSteel/Combat Presentation Data"
@@ -52,6 +59,17 @@ namespace XenoSteel.Combat
         public GameObject attackEffectPrefab;
         [Range(0, 1)] public float effectStartTime;
         [Range(0, 1)] public float effectStopTime = 1f;
+
+        [Header("射撃")]
+        public ShotType shotType;
+        [Tooltip("Beamはルートの原点からローカル+Zへ1単位の素材。Projectileは+Zが正面。")]
+        public GameObject shotPrefab;
+        [Min(0.01f)] public float shotScale = 1f;
+        [Range(0, 1)] public float fireTime = 0.5f;
+        [Min(0.01f)] public float projectileSpeed = 20f;
+        [Min(0.01f)] public float beamDuration = 0.12f;
+        [Range(1, 32)] public int shotCount = 1;
+        [Min(0)] public float shotInterval = 0.1f;
 
         [Header("命中時（視認中の対象ごと）")]
         public GameObject hitEffectPrefab;
