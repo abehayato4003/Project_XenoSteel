@@ -67,7 +67,7 @@
 - 被弾時確率反撃、死亡時レーダー付与、警戒効果、通信妨害・通信傍受の各Effect。
 - 編成・出撃選択、経験値/レベル/成長/Skill解放、ユニット編成・成長を含むセーブ/ロード。
 - Timeline専用戦闘演出、Special演出、カットイン、曲射や誘導、アスターのビームサーベル・BNライフル以外の専用攻撃アニメーション、統一UIとバランス調整。
-- Dialogue専用Scene、イベントデータ駆動の会話、戦闘前後遷移、StageFlowController。
+- Dialogue専用Scene、戦闘イベントからの会話の自動開始、戦闘前後遷移、StageFlowController。
 - セルTriggerIDを起点にした戦闘中イベント、会話・増援・演出。
 - ゲームデザインに列挙された調査地点、アイテム回収、任務目標の汎用システム。現行確認範囲では敵全滅/味方敗北が主な勝敗条件。
 
@@ -209,6 +209,11 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - Battle_001の敵2機は [ShellVeil](../Prefabs/Units/ShellVeil.prefab)。既存AIと初期配置を使い、[UnitData](../Data/Units/UnitData/ShellVeil.asset) は旧敵の性能を仮採用。パイロットは [ShellVeilPilot](../Data/Units/PilotData/ShellVeilPilot.asset) のAssaultを使用。制作者が保存した [MaeveMP](../Data/Units/Skills/MaeveMP.asset) と [CombatKnife](../Data/Units/Skills/CombatKnife.asset) を機体別の演出に接続した。
 - 同じ銃を両手に装着して右左交互に計6発。近接では右手に実体ナイフを装着する。専用の移動クリップと胸・脚の6基の推進演出を使用する。[複数装備の設定](COMBAT_PRESENTATION_GUIDE.md#shellveilと複数装備の設定)・[移動の調整](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md#shellveilの6口を調整する)
 - 隔離Play Modeで56項目成功。AIの両技、EN・被弾回数、交互・同時、非表示時の生成制御、アスターの両武器、勝敗後のステージ選択復帰を確認。仮の発光・着弾素材、握りと機体サイズの最終判断、初任務の難易度調整が残る。[試験条件と実行画面](DEVELOPMENT_LOG.md#ver11開発タスク11shellveilの導入と複数兵装対応)
+
+## Ver.12.1　キャラクター会話UIの基盤（開発タスク12.1）
+
+- [BattleDialogue](../Prefabs/UI/BattleDialogue.prefab) の `XenoSteelDialoguePanel.Play(DialogueData)` で先頭の台詞を表示。会話枠を左クリックすると次の台詞へ進み、最終行へのクリックで閉じる。画像のない行は既存の文字幅を使う。
+- [仮会話](../Data/Story/TealAndRay.asset) はティールとレイの2行。戦闘開始・ターン進行との連携は未実装。[データの作成・単体確認](DEVELOPMENT_LOG.md#ver121開発タスク121キャラクター会話uiの基盤)
 
 # 次の開発方針
 

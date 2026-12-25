@@ -777,3 +777,36 @@ UnityでBattle_001を開き、敵の視認後に距離を変えて敵手番を�
 ### 次の開発候補
 
 制作者の指定に沿って初任務の敵機体性能・配置と、実戦カメラでの武器演出を調整する。
+
+## Ver.12.1（開発タスク12.1）キャラクター会話UIの基盤
+
+### 実装日・開発目的
+
+2026-12-25。ストーリーや味方同士の無線会話で使う台詞を、Inspectorで編集して再生できるようにする。
+
+### 実装内容・主要ファイルと仕様変更
+
+- [DialogueData.cs](../Scripts/UI/DialogueData.cs) と [TealAndRay.asset](../Data/Story/TealAndRay.asset) を追加。発言者名、本文、任意のSpriteを行ごとに保持する。仮台詞はティールとレイの2行で画像は両方とも未指定。
+- [XenoSteelDialoguePanel.cs](../Scripts/UI/XenoSteelDialoguePanel.cs) の `Play(DialogueData)` が1行目から再生する。会話枠の左クリックで1行進み、最終行でクリックすると非表示。再度開始すると先頭に戻る。既存の単文用 `Show` と `Hide` も使用可能。
+- [BattleDialogue.prefab](../Prefabs/UI/BattleDialogue.prefab) の枠をクリック対象にし、左端にPortraitを追加。画像のある行だけ話者名と本文を右へ寄せる。敵通信、戦闘処理への依存はない。
+
+### 実施したテストと結果
+
+Unity 6000.0.41f1の一時プロジェクトに対象のスクリプト、Prefab、仮会話と作業時点のTMP設定・フォントをコピー。バッチPlay Modeの640×480 Overlayで、描画後にEventSystemのRaycastAllで会話枠を検出し、クリックイベントを送って確認した。
+
+- 初期非表示からティールを表示。右クリックでは進まず、左クリックでレイに交代し、次の左クリックで非表示になった。両名と本文についてTMPの字形生成と省略の有無を検査し、欠字・省略はなかった。
+- 複製データの先頭に試験用の白いSpriteを設定し、画像の表示と文字の移動、次の画像なし行で画像と余白が消えることを確認。再開、空データでの非表示、単文の表示・非表示も成功した。試験用の画像・スクリプトは一時プロジェクト内だけで使用。
+
+### 既知の問題と未確認
+
+枠に収まらない長文は既存TMP設定に従う。手動で行を分ける。実マウス、実際の顔画像・エンブレム、Battle_001での他UI・盤面入力との併用、ビルド版は未確認。戦闘、AI、通信、TBSFをテストから除外した。
+
+### 制作者が行う手動作業
+
+1. UnityのProjectで `Assets/XenoSteel/Data/Story` を右クリックし、Create → XenoSteel → Dialogue Data を選ぶ。InspectorのLinesに要素を追加してSpeaker NameとMessageを入力。Portraitは任意のSprite。上から再生する順に並べる。
+2. 単体確認用の空シーンで、Graphic Raycaster付きCanvasの下にBattleDialogueを初期非表示のまま置く。EventSystemと入力モジュールを有効にし、別のUI ButtonのOn ClickにHierarchyのBattleDialogueを指定。XenoSteelDialoguePanel → Playを選び、引数にTealAndRayを割り当てる。
+3. Play Modeでボタンを押すとティール、会話枠の左クリックでレイ、もう一度で枠が消える。新規データでも確認し、長い台詞の改行や画像の収まりを調整する。Blender作業は不要。
+
+### 次の開発候補
+
+戦闘開始・ターン進行からの会話開始と、会話中の盤面操作の制御。
