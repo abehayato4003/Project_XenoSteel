@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54a4924995947ce4a9ce5f9ecc0815af, type: 3}
+  m_Name: CombatKnife
+  m_EditorClassIdentifier: 
+  skillName: "\u65AC\u308A\u3064\u3051"
+  icon: {fileID: 0}
+  range: 1
+  energyCost: 40
+  rangeShape: 1
+  width: 1
+  targetMode: 0
+  targetType: 0
+  cellTargetRange: 1
+  presentation: {fileID: 0}
+  effects:
+  - rid: 2716500181806219264
+  references:
+    version: 2
+    RefIds:
+    - rid: 2716500181806219264
+      type: {class: XenoSteelDamageEffect, ns: XenoSteel.Combat, asm: Assembly-CSharp}
+      data:
+        power: 50
+        attribute: 

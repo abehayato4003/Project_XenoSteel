@@ -26,7 +26,15 @@ namespace XenoSteel.Combat
 
         private AnimatorOverrideController runtimeOverrides;
 
+        [Serializable]
+        private struct WeaponSocket
+        {
+            public string socketName;
+            public Transform socket;
+        }
+
         [Header("接続点")]
+        [SerializeField] private WeaponSocket[] weaponSockets;
         [SerializeField] private Transform weaponSocket;
         [SerializeField] private Transform bladeSocket;
         [SerializeField] private SocketDirection bladeDirection;
@@ -92,6 +100,8 @@ namespace XenoSteel.Combat
             var shots = data.shotType != ShotType.None && data.shotPrefab != null && data.shotPrefab.activeSelf && aim != null
                 ? new XenoSteelShotPlayback(data) : null;
             var mount = data.useBladeSocket ? bladeSocket : weaponSocket;
+            var weapons = data.weapons?.Length > 0 ? new GameObject[data.weapons.Length] : null;
+            var origins = shots != null ? new List<Transform>() : null;
             bool separateBlade = data.bladePrefab != null;
             float bladeStart = separateBlade ? data.bladeShowTime : data.weaponShowTime;
             float bladeStop = separateBlade ? data.bladeHideTime : data.weaponHideTime;
@@ -105,6 +115,67 @@ namespace XenoSteel.Combat
                 var instance = Attach(prefab, socket, direction, alignGrip);
                 instances.Add(instance);
                 return instance;
+            }
+
+            void UpdateWeapons(float progress)
+            {
+                for (int i = 0; i < weapons.Length; i++)
+                {
+                    var entry = data.weapons[i];
+                    if (entry == null)
+                        continue;
+
+                    if (previous < entry.showTime && progress >= entry.showTime && progress < entry.hideTime &&
+                        !string.IsNullOrWhiteSpace(entry.socketName) && weaponSockets != null)
+                    {
+                        var socket = Array.Find(weaponSockets, item => item.socketName == entry.socketName).socket;
+                        if (entry.prefab == null || socket == null || !socket.gameObject.activeInHierarchy)
+                            continue;
+
+                        weapons[i] = Attach(entry.prefab, socket, SocketDirection.PositiveZ, true, entry.gripRotationOffset);
+                        instances.Add(weapons[i]);
+                    }
+                    if (weapons[i] != null && progress >= entry.hideTime)
+                        weapons[i].SetActive(false);
+                }
+                weapon = weapons[0];
+            }
+
+            void FireShots()
+            {
+                var targetSocket = aimsAtCell ? null : HitSocket(selected);
+                origins.Clear();
+                if (weapons == null)
+                    origins.Add(EffectOrigin(weapon, out _) ?? effectSocket);
+                else
+                {
+                    for (int i = 0; i < weapons.Length; i++)
+                    {
+                        if (data.weapons[i]?.fires != true)
+                            continue;
+
+                        var origin = EffectOrigin(weapons[i], out _);
+                        if (origin != null)
+                            origins.Add(origin);
+                    }
+                }
+
+                shots.FireDueShots(origins,
+                    targetSocket != null ? targetSocket.position : aim.WorldPosition.ToVector3(), Flash);
+            }
+
+            void Flash(Transform origin)
+            {
+                if (data.muzzleEffectPrefab == null)
+                    return;
+
+                var direction = origin == effectSocket ? effectDirection : SocketDirection.PositiveZ;
+                var sockets = origin.GetComponentInParent<XenoSteelWeaponSocket>();
+                if (sockets != null)
+                    direction = sockets.effectDirection;
+                var flash = Spawn(data.muzzleEffectPrefab, origin, direction);
+                if (flash != null)
+                    Destroy(flash, Mathf.Max(0.01f, data.muzzleDuration));
             }
 
             void Impact(float progress)
@@ -140,7 +211,9 @@ namespace XenoSteel.Combat
                 }
 
                 // 同じフレームでは装着、刀身、軌跡の順に発生点を用意する。
-                if (previous < data.weaponShowTime && progress >= data.weaponShowTime &&
+                if (weapons != null)
+                    UpdateWeapons(progress);
+                else if (previous < data.weaponShowTime && progress >= data.weaponShowTime &&
                     progress < data.weaponHideTime)
                 {
                     bool internalBlade = data.useBladeSocket && !separateBlade && data.weaponPrefab != null &&
@@ -150,14 +223,14 @@ namespace XenoSteel.Combat
                     if (!separateBlade && weapon != null)
                         weapon.TryGetComponent(out beam);
                 }
-                if (weapon != null && progress >= data.weaponHideTime)
+                if (weapons == null && weapon != null && progress >= data.weaponHideTime)
                     weapon.SetActive(false);
 
                 if (separateBlade && previous < bladeStart && progress >= bladeStart && progress < bladeStop)
                 {
                     Transform origin;
                     SocketDirection direction;
-                    if (data.weaponPrefab != null)
+                    if (weapons != null || data.weaponPrefab != null)
                         origin = EffectOrigin(weapon, out direction);
                     else
                     {
@@ -194,18 +267,11 @@ namespace XenoSteel.Combat
                 if (effect != null && progress >= data.effectStopTime)
                     effect.SetActive(false);
 
-                if (shots != null)
+                if (shots != null && progress >= data.fireTime)
                 {
-                    if (progress >= data.fireTime)
-                    {
-                        shotStarted = true;
-                        var origin = EffectOrigin(weapon, out _) ?? effectSocket;
-                        if (shotVisible && origin != null && origin.gameObject.activeInHierarchy)
-                        {
-                            var targetSocket = aimsAtCell ? null : HitSocket(selected);
-                            shots.FireDueShots(origin, targetSocket != null ? targetSocket.position : aim.WorldPosition.ToVector3());
-                        }
-                    }
+                    shotStarted = true;
+                    if (shotVisible && shots.CanFire)
+                        FireShots();
                 }
                 if (data.sounds != null)
                 {
@@ -242,7 +308,15 @@ namespace XenoSteel.Combat
 
                 if (shots != null)
                 {
-                    if (weapon != null)
+                    if (weapons != null)
+                    {
+                        foreach (var instance in weapons)
+                        {
+                            if (instance != null)
+                                instance.SetActive(false);
+                        }
+                    }
+                    else if (weapon != null)
                         weapon.SetActive(false);
                     if (effect != null)
                         effect.SetActive(false);
@@ -291,18 +365,19 @@ namespace XenoSteel.Combat
             return origin;
         }
 
-        private static GameObject Attach(GameObject prefab, Transform socket, SocketDirection direction, bool alignGrip)
+        private static GameObject Attach(GameObject prefab, Transform socket, SocketDirection direction, bool alignGrip,
+            Vector3 gripOffset = default)
         {
             var instance = Instantiate(prefab, socket.position, socket.rotation);
             var root = instance.transform;
             var scale = root.localScale;
-            var rotation = direction.ToLocalRotation();
+            var rotation = Quaternion.Euler(gripOffset) * direction.ToLocalRotation();
             Transform grip = null;
             if (alignGrip && instance.TryGetComponent<XenoSteelWeaponSocket>(out var sockets) &&
                 sockets.gripSocket != null && sockets.gripSocket.IsChildOf(root))
             {
                 grip = sockets.gripSocket;
-                rotation = Quaternion.Euler(sockets.gripRotationOffset) *
+                rotation = Quaternion.Euler(gripOffset) * Quaternion.Euler(sockets.gripRotationOffset) *
                     Quaternion.Inverse(Quaternion.Inverse(root.rotation) * grip.rotation);
             }
 

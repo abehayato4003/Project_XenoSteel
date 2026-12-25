@@ -24,7 +24,7 @@
 
 ## 撃破エフェクトを接続する
 
-機体ルートの **Xeno Steel Unit Effects → Destruction** で、Explosion Prefabに `MechExplosion` を設定する。アスターは胸の `Chest` をExplosion Socketに使い、Destroy開始付近から0.32秒で発生する。Enemy Unitは既存のHit Socketを使い、撃破通知と同時に発生する。
+機体ルートの **Xeno Steel Unit Effects → Destruction** で、Explosion Prefabに `MechExplosion` を設定する。アスターは胸の `Chest` をExplosion Socketに使い、Destroy開始付近から0.32秒で発生する。Battle_001のShellVeilは外観のHit Socketを使い、撃破通知と同時に発生する。
 
 - **Explosion Socket / Explosion Position Offset** で位置を合わせる。Socketの空欄は機体ルート。補正はソケットのローカル軸に沿ったワールド単位。
 - **Explosion Scale / Explosion Time / Explosion Lifetime** は全体倍率、撃破通知から発生までの秒数、発生から後処理までの秒数。標準のLifetimeは1.65秒。爆発は発生時の位置にとどまり、機体が先に消えても寿命まで表示される。
@@ -42,3 +42,9 @@
 2. 検証用のVariantでEffect PrefabをThrusterFlameに替える。次にSizeを2にして異なるSocketへ割り当て、最後にSizeを0にして移動を試す。
 3. 複製したBattle_001で、味方がもう1機残った状態でアスターを撃破する。Destroyのポーズ、閃光と火花、機体消滅後の煙、Hierarchyからの後処理を確認する。視認中の敵と視界外の敵でも試す。視認できない敵には移動エフェクトも爆発も表示されない。
 4. 最後の機体を撃破した際は、勝敗判定の後、再生中の撃破エフェクトが終わるとステージ選択へ移る。保存を伴う勝利確認は検証用の進行データを使用する。
+
+## ShellVeilの6口を調整する
+
+[ShellVeil](../Prefabs/Units/ShellVeil.prefab) の **Xeno Steel Unit Effects → Movement Effects** で、胸部左右の末端2点と両脚の末端4点に `ThrusterFlame` を個別に指定している。登録順のボーンは `ChestThruster_l.001`、`ChestThruster_r.001`、`LegThrusterEmitter01_l`、`LegThrusterEmitter02_l`、`LegThrusterEmitter01_r`、`LegThrusterEmitter02_r`。胸部の親と子を二重登録しない。Moveをプレビューし、噴射口から外へ伸びる方向をSceneのLocal軸で選ぶ。今回は全6口がそれぞれのローカル+Y。
+
+**Scale** は胸部が (0.22, 0.22, 0.48)、脚部が (0.17, 0.17, 0.36)。行ごとにXで幅、Yで高さ、Zで長さ、**Start Duration** と **Stop Duration** で展開と収束を変更できる。初期値は0.11秒と0.15秒。Battle_001で移動を開始し、背面から追従と噴射方向を確認する。移動終了後はIdle姿勢へ戻り、停止時間を過ぎると炎が消える。[移動の確認画面](../../../Docs/Screenshots/Ver11/Move.png)

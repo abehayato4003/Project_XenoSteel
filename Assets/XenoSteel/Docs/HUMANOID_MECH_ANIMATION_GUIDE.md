@@ -43,3 +43,7 @@
 提供された [Aster_BeamSaber.fbx](../Art/Animations/Aster/Aster_BeamSaber.fbx) は `Scene` テイクの1～25フレーム、24 fps、1秒。Generic、No Avatar、Preserve Hierarchyオン、Optimize Game Objectsオフ。クリップ名を `Aster_BeamSaber` とし、Loop Timeをオフ、ルート回転・垂直・水平変位はBake Into Poseにする。共通Idleと30本の変換パスが一致する。
 
 `HumanoidMech.controller` のAttackは共通の `AttackSlot` を使用する。機体PrefabのXenoSteelAttackPresentationで **Attack Slot** に `AttackSlot.anim` を指定する。機体のOverridesから参照する各NormalMotionに **Attack Animation** と **AttackTrigger** を指定すると、発動ごとにその機体の実行時Override Controllerで置き換わる。`Aster.overrideController` のサーベルは初期設定として使われる。新しい兵装はPresentation DataとSkillの組を追加する。[新規武器のBlender・Unity操作](COMBAT_PRESENTATION_GUIDE.md#射撃兵装を追加する)
+
+## ShellVeilの専用クリップ
+
+`Art/Animations/ShellVeil/ShellVeil.overrideController` の元Controllerは共通Generic。IdleとDestroyを共有し、Moveを `ShellVeil_Move`（Loop Timeオン）に差し替えた。Attackの初期値は `ShellVeil_Machinegun`。近接時は機体のOverridesに登録した `ShellVeil_Melee` へ実行中に切り替える。攻撃クリップはループオフ。インポートした3本は各約0.79秒。再取り込み時はPreserve Hierarchyをオンにし、Animationウィンドウで手と推進器のパスをモデルと照合する。左右を併用する手順は[複数装備の設定](COMBAT_PRESENTATION_GUIDE.md#shellveilと複数装備の設定)を参照。

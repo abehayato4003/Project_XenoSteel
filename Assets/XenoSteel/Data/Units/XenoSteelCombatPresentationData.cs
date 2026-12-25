@@ -17,6 +17,25 @@ namespace XenoSteel.Combat
         Projectile
     }
 
+    public enum FirePattern
+    {
+        Alternating,
+        Simultaneous
+    }
+
+    [System.Serializable]
+    public class WeaponMount
+    {
+        public GameObject prefab;
+        [Tooltip("機体の Weapon Sockets に登録した名前。")]
+        public string socketName;
+        [Range(0, 1)] public float showTime;
+        [Range(0, 1)] public float hideTime = 1f;
+        public Vector3 gripRotationOffset;
+        [Tooltip("射撃元に含める。交互射撃は配列の上から順番。")]
+        public bool fires;
+    }
+
     [CreateAssetMenu(
         fileName = "NewCombatPresentationData",
         menuName = "XenoSteel/Combat Presentation Data"
@@ -41,6 +60,10 @@ namespace XenoSteel.Combat
         [Range(0, 1)] public float impactTime = 0.5f;
 
         [Header("武器")]
+        [Tooltip("1件以上で単一武器設定に優先。先頭を刀身・攻撃エフェクトの基準に使用。")]
+        public WeaponMount[] weapons;
+
+        [Header("単一武器（Weapons が空のとき）")]
         public GameObject weaponPrefab;
         [Tooltip("Weapon Prefabの装着に機体のBlade Socketを使う。")]
         public bool useBladeSocket;
@@ -68,6 +91,10 @@ namespace XenoSteel.Combat
         [Range(0, 1)] public float fireTime = 0.5f;
         [Min(0.01f)] public float projectileSpeed = 20f;
         [Min(0.01f)] public float beamDuration = 0.12f;
+        public FirePattern firePattern;
+        public GameObject muzzleEffectPrefab;
+        [Min(0.01f)] public float muzzleDuration = 0.05f;
+        [Tooltip("交互は全武器の合計発数。同時は各武器の発数。スキル効果は発動ごとに1回。")]
         [Range(1, 32)] public int shotCount = 1;
         [Min(0)] public float shotInterval = 0.1f;
 

@@ -735,3 +735,45 @@ Unity 6000.0.41f1、Direct3D 11のBattle_001隔離コピーで、座標差を変
 ### 次の開発候補
 
 初任務の実戦配置で、高低差や近距離を含む射撃の構えと見え方を確認する。
+
+## Ver.11（開発タスク11）ShellVeilの導入と複数兵装対応
+
+### 実装日・目的
+
+2026-12-25。初任務の仮敵を制作者のShellVeilに置き換え、左右の手からの交互連射と実体ナイフを既存のスキル発動経路から再生する。
+
+### 実装内容と変更した主要ファイル
+
+- [Battle_001](../Scenes/Battle/Battle_001.unity) の敵2機を [ShellVeil.prefab](../Prefabs/Units/ShellVeil.prefab) へ差し替えた。シーンの既存セル・プレイヤー番号・位置と参照IDを継承した。仮敵を基にAI、行動、視界、Radar、向き、表示制御、当たり判定、移動・撃破、攻撃演出を接続。 [UnitData](../Data/Units/UnitData/ShellVeil.asset) は旧敵の機体性能とパイロット倍率を仮採用し、AI TypeをAssaultに設定した。
+- 素材は `Art/Models/Mechs/ShellVeil/ShellVeil.fbx`、`Art/Models/Weapons/Maeve_MP.fbx`、`Art/Models/Weapons/CombatKnife.fbx` と各4枚のテクスチャ。URP/LitのBase Map、Normal Map、Metallic、Emissionを各Rendererに割り当てた。モデル子のみ一様0.75、Y 0.54。Genericの共通Idle・Destroyを使用し、`ShellVeil_Move` をループ再生。`ShellVeil_Machinegun` と `ShellVeil_Melee` をAttack Slotで切り替える。原本のFBX・画像をそのまま使い、取り込み設定はmetaに保存した。
+- [XenoSteelCombatPresentationData.cs](../Data/Units/XenoSteelCombatPresentationData.cs)、[XenoSteelAttackPresentation.cs](../Scripts/Combat/XenoSteelAttackPresentation.cs)、[XenoSteelShotPlayback.cs](../Scripts/Combat/XenoSteelShotPlayback.cs) に接続名、表示区間、握り角補正、発射元、交互・同時、発射ごとの銃口演出を追加。Weapon SocketのGripとEffect Socket、ボーン倍率相殺、初弾着弾、視認判定、生成物の破棄を共用する。
+- [射撃](../Data/Units/PresentationData/ShellVeilMachinegun.asset) と [近接](../Data/Units/PresentationData/ShellVeilMelee.asset) を機体のOverridesに設定した。右手 `HandWeapon.r`、左手 `HandWeapon.l` に同じ銃Prefabを登録し、各Emitterから交互に撃つ。近接は右手の実体ナイフ1本。`Prefabs/Effects/MachinegunRound.prefab`、`Prefabs/Effects/MachinegunFlash.prefab` は既存の発光素材を元にした仮素材。ナイフの刃先はPrefabに空の子を追加。斬撃と被弾には既存の発光を仮使用した。
+- 移動は既存Unit EffectsのMovement Effectsを6件使用。胸2点と脚4点は `ChestThruster_l.001`、`ChestThruster_r.001`、`LegThrusterEmitter01_l`、`LegThrusterEmitter02_l`、`LegThrusterEmitter01_r`、`LegThrusterEmitter02_r`。各ノードのローカル+Y方向に追従し、待機で収束する。専用の常駐処理は追加していない。
+
+### 仕様上の変更点
+
+- Weaponsが空なら従来の単一装備経路を使う。配列があれば装着中のFires指定行を上から走査する。Shot Countは交互なら全銃の合計、同時なら各銃の発数。右左6発の演出で攻撃対象へのダメージ計算は1回。EN消費と手番移行は既存Abilityで1回。
+- 保存済みの [MaeveMP](../Data/Units/Skills/MaeveMP.asset) は射程10・EN60・威力60、[CombatKnife](../Data/Units/Skills/CombatKnife.asset) は射程1・EN40・威力50。作業中に制作者が保存した状態を取り込み、対象、範囲、ダメージ効果を含めてそのまま使用した。実装側の変更は演出データとPrefabの対応付けに限定した。
+
+### 実施したテストと結果
+
+初期配置でのAI移動試験では、仮敵から引き継いだSniperが移動判定をスキップした。敵パイロットの既存倍率を複製し、[ShellVeilPilot.asset](../Data/Units/PilotData/ShellVeilPilot.asset) のAI TypeをAssaultへ変更した。共通AI、元のPilotDataとSkillDataのパラメーターは維持した。再試験では初期配置からの移動、Radar探知、2機の初期非表示、視認情報に基づく攻撃を確認した。両手の銃口とGrip、演出の効果通知回数は別の近距離試験で計測した。
+
+Unity 6000.0.41f1、Direct3D 11、60 fps固定。作業用コピーでBattle_001を読み込み、最終Play Mode検査56項目成功、失敗0。検証用の位置・HP・EN・可視状態と交互以外の演出設定はコピー内でのみ変更。初回にバッチ環境でキーボード未登録によるGUIControllerの例外があり、検証環境で開始前に入力デバイスを登録して再実行した。
+
+- 敵2機のUnitData・両スキル、戦闘開始、敵手番から次ラウンドまでを確認。隔離テストでは味方HPを1000とし、プレイヤーから3マスと2マスの敵2機を配置。実AIで射撃1回と近接1回、EN合計100消費、被弾通知2回。隣接と2マスに置いた2機のENを各40に制限した試験では近接1回、EN40消費、被弾通知1回。AIの候補選択には乱数がある。
+- 直接演出試験でGrip位置誤差0.0001未満、左右各3発、発光6回、同時2斉射で計4発、左の表示終了を0.52に早めた場合の右手への切替、右手のみのナイフ、水平回転と復元、演出後の武器消去を確認。非表示の攻撃元、連射中の視認喪失、非表示機の移動も検証。アスターのサーベルとライフルを再生し、各1回の効果通知と終了処理を確認した。
+- 移動開始・終了フックで専用クリップ、6口の発生位置と方向、Idle復帰、炎の消去を確認。撃破状態への遷移と機体削除、勝利・敗北それぞれからStageSelectへの復帰を確認。通常の戦闘試験中は結果ハンドラーを停止。勝敗試験では隔離用ステージIDとテスト用の致死ダメージを用いて結果ハンドラーを有効化した。
+- 実行画面は試験用配置と確認用カメラで撮影。[二丁射撃](../../../Docs/Screenshots/Ver11/Gun19.png)・[振りかぶり](../../../Docs/Screenshots/Ver11/Knife19.png)・[斬撃](../../../Docs/Screenshots/Ver11/Knife25.png)・[推進器](../../../Docs/Screenshots/Ver11/Move.png)
+
+### 既知の問題と未確認
+
+現状の仮敵ではテスト時の対アスターダメージが両技とも1。初任務の強さは調整が必要。近距離の武器と相手機体の重なり、靴底の高さ、素材の反射、実マウス操作での通しプレイ、ビルド版での描画と実セーブの更新は未確認。弾速と連射間隔、左右の補正角、ナイフの角度、推進器の寸法は暫定値。
+
+### 制作者が行う手動作業
+
+UnityでBattle_001を開き、敵の視認後に距離を変えて敵手番を進める。射撃はEN60以上、斬りつけの確認は隣接して残りEN40～59。 [武器の追加・補正と発射数](COMBAT_PRESENTATION_GUIDE.md#shellveilと複数装備の設定)、[噴射方向と寸法](MOVEMENT_AND_DESTRUCTION_EFFECTS_GUIDE.md#shellveilの6口を調整する)、[機体の表示位置](MECH_IMPORT_GUIDE.md#shellveilの導入例)に沿って確認する。初期配線とBlenderでの再出力は不要。演出の最終素材ができたらPresentation Dataの各Prefabを差し替える。
+
+### 次の開発候補
+
+制作者の指定に沿って初任務の敵機体性能・配置と、実戦カメラでの武器演出を調整する。

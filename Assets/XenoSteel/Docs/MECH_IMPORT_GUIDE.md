@@ -28,3 +28,9 @@
 - Battle_001のGameビューで1マスに対する幅、足元、前後左右の向き、UnitHighLightのクリック範囲を確認する。アスターのクリック範囲は既存の幅・奥行き1.2。モデル子にColliderは付けない。
 - ターン開始時にカメラがUnitルートの上方1.2を中央に捉え、移動ではカメラの自動中央寄せが再発火しないことを確認する。
 - IdleとMoveの足元、建物沿いの見え方、モデルの影、武器の握り位置を必要なズームで確認する。機体が見えない場合はリマップ先、AnimatorのAvatar、Visibilityの表示ルート、スケールを確認する。
+
+## ShellVeilの導入例
+
+[モデル](../Art/Models/Mechs/ShellVeil/ShellVeil.fbx) はGeneric、Create From This Model、Preserve Hierarchyオン、Optimize Game ObjectsとImport Animationオフ。専用武器FBXは [MaeveMP](../Art/Models/Weapons/Maeve_MP.fbx) と [CombatKnife](../Art/Models/Weapons/CombatKnife.fbx)。3モデルの各4枚のテクスチャからAlbedo、Normal、Metallic/Smoothness、EmissionをURP/Litに割り当てた。Normalは法線、金属度はリニア。素材画像の修正や再出力は不要。
+
+[機体Prefab](../Prefabs/Units/ShellVeil.prefab) の `ShellVeil Visual` 以下にあるモデルのScaleは0.75、Local Position Yは0.54。外観の足元を調整する場合はモデル子を操作する。ゲーム上の大きさと判定はUnit、Cell、UnitData、ハイライト側で管理する。アニメーション接続は[専用クリップ](HUMANOID_MECH_ANIMATION_GUIDE.md#shellveilの専用クリップ)を参照。

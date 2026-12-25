@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2de80e4d04f8ea4aac9d203cd480ade, type: 3}
+  m_Name: ShellVeilMelee
+  m_EditorClassIdentifier: 
+  presentationType: 2
+  animatorTriggerName: AttackTrigger
+  attackAnimation: {fileID: -623603649343465320, guid: ad151ca9d4263dd41a48cd06a13ca787, type: 3}
+  attackDistance: 0.5
+  attackDuration: 0.15
+  impactTime: 0.5
+  weapons:
+  - prefab: {fileID: 7441011562647353130, guid: adfae77bbff643c4f9f8a8dc1804d202, type: 3}
+    socketName: HandWeapon.r
+    showTime: 0.04
+    hideTime: 0.96
+    gripRotationOffset: {x: 309.59433, y: 90.54032, z: 258.4865}
+    fires: 0
+  weaponPrefab: {fileID: 0}
+  useBladeSocket: 0
+  weaponShowTime: 0
+  weaponHideTime: 1
+  bladePrefab: {fileID: 0}
+  bladeShowTime: 0
+  bladeHideTime: 1
+  bladeExtendDuration: 0
+  bladeRetractDuration: 0
+  attackEffectPrefab: {fileID: 2450322175797449174, guid: 7e8715eb975d2664f90478ad40e82e26, type: 3}
+  effectStartTime: 0.46
+  effectStopTime: 0.64
+  shotType: 0
+  shotPrefab: {fileID: 0}
+  shotScale: 1
+  fireTime: 0.5
+  projectileSpeed: 20
+  beamDuration: 0.12
+  firePattern: 0
+  muzzleEffectPrefab: {fileID: 0}
+  muzzleDuration: 0.05
+  shotCount: 1
+  shotInterval: 0.1
+  hitEffectPrefab: {fileID: 2450322175797449174, guid: 7e8715eb975d2664f90478ad40e82e26, type: 3}
+  sounds: []

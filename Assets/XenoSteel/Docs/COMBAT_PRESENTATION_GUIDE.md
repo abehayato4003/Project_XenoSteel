@@ -149,7 +149,7 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 3. **共有**　2機に同じSkillDataを持たせ、一方だけPrefab VariantのOverridesに別の演出を割り当てる。威力とコストが変わらず見た目だけが変わること。武器の追従、刃の向き、音量、火花の位置と残留物をGameビューとHierarchyで確認する。
 4. **範囲**　スキルの複製をUnit、Circle、AllInRangeにし、敵2体と味方を範囲に入れる。攻撃1回、各敵のHP変化1回、味方は無傷、ENは1回分。Lineでも向きと幅を確認する。
 5. **CellとNone**　既存3枠目CellAttackはEN50、選択セル中心の半径1。空の範囲でも進行する。2枠目Radar_Testは確認ボタンでEN50、範囲10・精度4のRadar更新を確認する。どちらも共通演出なしで使える。演出を割り当てた複製でも発動時刻を確認する。
-6. **敵AIと視界**　既存Enemy UnitのSkill_TestRangeは演出なし。テスト用の複製にSimpleMotionを指定してAIの視認・射程内に味方を配置。敵ターン後に次ラウンドへ進むこと。遮蔽などで敵を非表示にし、敵の発生点、武器、効果音が出ないことを確認する。範囲に視界外の敵が混ざっても被弾位置、数字、正体を表示せず、Radar領域や最終確認情報から実位置を示さないこと。
+6. **敵AIと視界**　Battle_001でShellVeilを視界・射程内に置き、味方手番を終えて二丁射撃または斬りつけを確認する。敵ターン後に次ラウンドへ進むこと。遮蔽などで敵を非表示にし、敵の発生点、武器、効果音が出ないことを確認する。範囲に視界外の敵が混ざっても被弾位置、数字、正体を表示せず、Radar領域や最終確認情報から実位置を示さないこと。
 7. **欠落と終了**　Triggerの誤記、Clipや各接続点の未指定、演出なしを試す。効果とEN消費は各1回。最後の敵を倒す場合は勝利、最後の味方を失う場合は敗北となり、ステージ選択へ戻ること。進行データを保存してよいテスト環境を使う。
 8. **手持ち型と銃口**　検証用のPrefab Variantと演出データに、原点からずらして回転させたGrip Socketのある柄を指定する。Hierarchyで手のWeapon SocketとGripの位置・回転を比較する。刀身の伸縮、Tipの軌跡、武器より先に消える刀身、演出後の片付けを確認する。次にBlade Prefabを空欄にして、同じ武器のEffect Socketから発光を出す。Grip Socketも空欄にした場合は武器のルートが手に一致することを確認する。
 
@@ -158,3 +158,27 @@ Projectで `Data/Units/PresentationData/AsterBeamSaber.asset` を開く。次の
 - モーションが出ない場合は、Abilityと演出コンポーネントの位置、表示中の外観、Animator Controller、Trigger型・大文字小文字、Base LayerのClip参照、遷移時間を確認する。
 - 武器がずれる場合は機体のWeapon Socketと武器のGrip Socketを確認する。刀身が出ない場合は、手持ち型の武器のEffect Socket、内蔵型の機体のBlade Socket、各表示時刻を確認する。軌跡だけ出ない場合は刀身ルートのXenoSteelWeaponSocketとTipを確認する。被弾だけ出ない場合は相手機体のHit Socketと視認状態を調べる。
 - Battle_001の `BattleCanvas/SkillDetailPanel` に既存のMissing Scriptがある。必要なUIスクリプトを特定してから復旧する。今回この参照は変更していない。
+
+## ShellVeilと複数装備の設定
+
+[Battle_001の二丁射撃](../../../Docs/Screenshots/Ver11/Gun19.png)・[右手のナイフ](../../../Docs/Screenshots/Ver11/Knife19.png)・[振り下ろし](../../../Docs/Screenshots/Ver11/Knife25.png)
+
+### 接続点と装備を追加する
+
+1. Projectで [ShellVeil.prefab](../Prefabs/Units/ShellVeil.prefab) を開き、ルートの **Xeno Steel Attack Presentation → Weapon Sockets** を確認する。各行に重複しない **Socket Name** と実際の **Socket** を登録する。右は `HandWeapon.r`、左は `HandWeapon.l`。肩に増設する場合は肩ボーンの子に空のTransformを置き、例えば `Shoulder.r` と登録する。名前は機体間で共通にできる。
+2. 武器Prefabの有効なルートに **Xeno Steel Weapon Socket** を付け、配下の `Grip` を **Grip Socket**、銃口の `Emitter` を **Effect Socket** にドラッグする。**Effect Direction** はモデルのローカル軸を見て選ぶ。実例は [二丁で共用する銃](../Prefabs/Weapons/Maeve_MP.prefab) と [実体ナイフ](../Prefabs/Weapons/CombatKnife.prefab)。FBXの階層倍率は装着時に相殺される。銃のEmitterは +Y、ナイフはPrefabの子の仮の刃先を使う。
+3. SkillDataをUnit Dataの **Skills** に登録する。Projectの **Create → XenoSteel → Combat Presentation Data** で演出を作り、機体の **Overrides** に同じSkillと演出を1組登録する。Animatorの共通攻撃枠、トリガー `AttackTrigger`、**Attack Animation** も確認する。SkillDataの演出が空でも機体別に上書きできる。
+4. 演出の **Weapons** に武器の本数だけ要素を作る。**Prefab** と **Socket Name** を設定する。同じ武器を左右に装備するときは両行に同じPrefabを指定する。名前は大文字・小文字・記号まで一致させる。未登録の行は表示されない。**Show Time** と **Hide Time** はモーションを0～1とした表示区間で、開始を終了より小さくする。**Grip Rotation Offset** は各接続点のローカル角度（度）。Prefab共通の補正に加えて左右を個別に直せる。Play中に一時停止し、手の原点とGripの一致、モデルの重なりと銃身方向を確認して値をアセットに記録する。
+5. **Weapons** が1件以上なら先頭が刀身と共通の攻撃エフェクトの基準になる。**Weapons** が空のときは従来の単一武器・内蔵刀身の設定を読む。アスターのサーベルとライフルはこの経路を使用する。
+
+### 発射元と連射を設定する
+
+- **Fires** は射撃に参加する行だけオン。表示中で有効なEffect Socketを持つ武器から発射する。**Fire Pattern** の **Alternating** は配列順の交互射撃で **Shot Count** は全武器の合計。右・左で6なら右3発、左3発。**Simultaneous** は全銃口で同時に撃ち、**Shot Count** は各武器の発数。左右で2なら2斉射・計4発。1～32の範囲で設定する。手に持つだけの装備はFiresをオフにする。
+- **Shot Type** はBeamかProjectile。**Shot Prefab** に弾、**Muzzle Effect Prefab** に銃口で毎回光らせる素材を指定する。**Muzzle Duration** は発光の秒数。**Fire Time** は初弾の正規化時刻、**Shot Interval** は発射間隔（秒）。最終発射が表示終了やクリップ終了より前になるよう調整する。**Shot Count** は演出用で、対象ごとのSkill Effect、発動時のEN消費と手番遷移は従来の発動単位で処理する。
+- [射撃設定](../Data/Units/PresentationData/ShellVeilMachinegun.asset) は左右を0.04～0.96で表示し、`ShellVeil_Machinegun` の0.25から0.085秒ごとに右→左を3往復。弾速32、発光0.05秒。弾と発光は既存ビーム素材を使った仮Prefab。**Impact Time** は0.25で初弾の到着を待つ。[近接設定](../Data/Units/PresentationData/ShellVeilMelee.asset) は `ShellVeil_Melee` の0.5で命中、右手1本、Shot TypeはNone。刃先の仮発光は0.46～0.64。既存の被弾素材を流用している。**Attack Effect Prefab**、**Hit Effect Prefab**、射撃の各Prefabで交換できる。
+
+### Battle_001の再確認
+
+1. Playして味方の手番を終える。AIは現在視認している相手と残りENに応じて攻撃する。射程内の離れた位置で射撃、隣接時に残りEN40～59で斬りつけを確認する。技の候補が重なる場合はAIの選択に幅がある。
+2. シーンで敵側の `ShellVeil Visual` を展開し、両手のGrip、銃口の発光と弾、右手だけのナイフ、終了後の武器消滅を確認する。敵が視界を出たときは武器と弾体が残らず、対象の再視認時に前の武器が残っていないことを確認する。
+3. 近距離で機体が重なる場合はWeaponの補正とカメラ角を確認する。スキルの射程、消費、効果は `Data/Units/Skills` で管理し、見た目の調整は演出側で行う。

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2de80e4d04f8ea4aac9d203cd480ade, type: 3}
+  m_Name: ShellVeilMachinegun
+  m_EditorClassIdentifier: 
+  presentationType: 2
+  animatorTriggerName: AttackTrigger
+  attackAnimation: {fileID: -623603649343465320, guid: ddf8a837c109c8647a2a2261c64c1112, type: 3}
+  attackDistance: 0.5
+  attackDuration: 0.15
+  impactTime: 0.25
+  weapons:
+  - prefab: {fileID: 8081411896812987766, guid: c3d8fd7ef81401c429a1f0e41a51ac58, type: 3}
+    socketName: HandWeapon.r
+    showTime: 0.04
+    hideTime: 0.96
+    gripRotationOffset: {x: 2.6134634, y: 2.5226192, z: 59.33927}
+    fires: 1
+  - prefab: {fileID: 8081411896812987766, guid: c3d8fd7ef81401c429a1f0e41a51ac58, type: 3}
+    socketName: HandWeapon.l
+    showTime: 0.04
+    hideTime: 0.96
+    gripRotationOffset: {x: 0.03194042, y: 356.4734, z: 278.78088}
+    fires: 1
+  weaponPrefab: {fileID: 0}
+  useBladeSocket: 0
+  weaponShowTime: 0
+  weaponHideTime: 1
+  bladePrefab: {fileID: 0}
+  bladeShowTime: 0
+  bladeHideTime: 1
+  bladeExtendDuration: 0
+  bladeRetractDuration: 0
+  attackEffectPrefab: {fileID: 0}
+  effectStartTime: 0
+  effectStopTime: 1
+  shotType: 2
+  shotPrefab: {fileID: 2226972954620540935, guid: 8ed417b4dc23f9c4582153c81c4daafc, type: 3}
+  shotScale: 1
+  fireTime: 0.25
+  projectileSpeed: 32
+  beamDuration: 0.12
+  firePattern: 0
+  muzzleEffectPrefab: {fileID: 7468659167298538481, guid: dcc7997bbbff26e4dac55363ffdacfb2, type: 3}
+  muzzleDuration: 0.05
+  shotCount: 6
+  shotInterval: 0.085
+  hitEffectPrefab: {fileID: 2450322175797449174, guid: 7e8715eb975d2664f90478ad40e82e26, type: 3}
+  sounds: []
