@@ -810,3 +810,15 @@ Unity 6000.0.41f1の一時プロジェクトに対象のスクリプト、Prefab
 ### 次の開発候補
 
 戦闘開始・ターン進行からの会話開始と、会話中の盤面操作の制御。
+
+## Ver.13　マップ制作環境の調査・整備
+
+- **実装日**　2026-12-25
+- **開発目的**　初任務と後続マップで、3D地形と独立した判定グリッドを安全に編集する。
+- **実装内容**　TBSFのGrid Helper、四角形生成、タイル・機体配置、Battle_001の参照を調査。Tile paintingはセルを交換するため、複数セルのIs Takenだけを更新するEditorウィンドウを追加した。Sceneビューで通行可・障害物・ユニット参照を区別し、変更をUndoとPrefabインスタンスの差分に記録する。
+- **変更した主要ファイル**　[BattleGridWindow.cs](../Editor/BattleGridWindow.cs)、[BATTLE_MAP_GUIDE.md](BATTLE_MAP_GUIDE.md)、対応する.meta、[CURRENT_STATE.md](CURRENT_STATE.md)、[ROADMAPv2.md](ROADMAPv2.md)、本記録。
+- **仕様上の変更点**　制作時の操作だけを追加。既存のIs TakenとCurrent Unitsから通行と遮蔽を判断する。Battle_001、実行時コード、機体データ、TBSFの変更はなし。
+- **実施したテストと結果**　保存済みBattle_001のYAMLを静的に調査し、501セルで座標の重複0件、全セルのローカル位置が (x+0.5, 0, y+0.5) に一致した。Unity 6000.0.41f1の一時プロジェクトに既存TBSFのDLLとツールをコピーし、バッチEdit Modeで空き2セルの一括設定、Undo、Redo、解除に成功。Unitからだけ参照するセル、セル側だけに参照があるセル、管理対象外のセルを除外できた。仮のSquareとUnitをメモリ上に生成し、選択抽出・変更メソッドを直接実行した。仮の画像・地形素材は使用していない。
+- **既知の問題・未確認**　調査時に初期機体4件のセルでIs Takenがオフ。複製先で占有を要確認。実シーンのSceneビュー描画、ボタン操作、Prefab差分の再読込、Grid Helperでの生成、3D地形上のクリック、視界・Radar、戦闘と勝敗遷移は今回のテスト対象外。
+- **制作者が行う手動作業**　[制作ガイド](BATTLE_MAP_GUIDE.md) に従いBattle_001とStage_001を複製。床上面Y=0.5に合わせて地形を配置し、セル本体のMesh Rendererのみオフにする。Tools → XenoSteel → Battle Gridで複製先のCellManagerを指定し、障害物・初期配置・配線と再生結果を確認する。
+- **次の開発候補**　制作者の試作マップで移動経路と遮蔽、表示の重なりを確認する。

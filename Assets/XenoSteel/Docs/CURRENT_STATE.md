@@ -215,6 +215,12 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - [BattleDialogue](../Prefabs/UI/BattleDialogue.prefab) の `XenoSteelDialoguePanel.Play(DialogueData)` で先頭の台詞を表示。会話枠を左クリックすると次の台詞へ進み、最終行へのクリックで閉じる。画像のない行は既存の文字幅を使う。
 - [仮会話](../Data/Story/TealAndRay.asset) はティールとレイの2行。戦闘開始・ターン進行との連携は未実装。[データの作成・単体確認](DEVELOPMENT_LOG.md#ver121開発タスク121キャラクター会話uiの基盤)
 
+## Ver.13　マップ制作環境の整備
+
+- [Battle Grid](../Editor/BattleGridWindow.cs) で選択した空きセルの障害物を一括設定・解除できる。Sceneビューの色分けとUndo／Redoに対応。生成には既存のTBSF Grid Helperを空シーンで使用する。
+- [戦闘マップ制作ガイド](BATTLE_MAP_GUIDE.md) に独立した3D地形と判定用グリッドの合わせ方、初期配置、勝敗・視界の設定を記載。隔離Edit Modeで一括変更・参照保護・Undoを確認。新マップの実機操作と通しプレイは未確認。
+
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。
