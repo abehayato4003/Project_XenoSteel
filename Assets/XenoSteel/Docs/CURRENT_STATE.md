@@ -221,6 +221,11 @@ Unity 6000.0.41f1のバッチPlay Modeで63項目成功。ボタンと盤面の�
 - [戦闘マップ制作ガイド](BATTLE_MAP_GUIDE.md) に独立した3D地形と判定用グリッドの合わせ方、初期配置、勝敗・視界の設定を記載。隔離Edit Modeで一括変更・参照保護・Undoを確認。新マップの実機操作と通しプレイは未確認。
 
 
+## Ver.13.1　Sceneビューからのマップ編集
+
+- [Battle Grid](../Editor/BattleGridWindow.cs) でCell Managerを指定し「Sceneビューで編集」をオンにすると、非表示のSquareも直接選択できる。障害物・通行可能の両ブラシはクリックと連続ドラッグに対応し、ユニット参照のあるセルを保護する。
+- 隔離Edit Modeで上面判定、複数選択、ブラシ、ドラッグ単位のUndo／Redoを確認。実際のSceneビューでの入力、枠の見え方、視点操作との併用は未確認。[操作と確認手順](BATTLE_MAP_GUIDE.md)
+
 # 次の開発方針
 
 [ROADMAPv2.md](ROADMAPv2.md)に従い、戦闘演出の実素材調整、ビジュアル、初任務の完成を優先する。プレイヤー情報・傍受ログを含む詳細な情報戦は一時保留。[旧戦闘V1計画](COMBAT_AND_INTEL_IMPLEMENTATION_PLAN.md)、通信コード、既存の仕様書は再開用に保存する。

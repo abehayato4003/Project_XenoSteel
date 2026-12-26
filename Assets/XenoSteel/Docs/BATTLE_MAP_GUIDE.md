@@ -26,12 +26,15 @@ Unity 6000.0.41f1。最初は [Battle_001](../Scenes/Battle/Battle_001.unity) �
 2. [四角形ジェネレーター](../../TBSFramework/Editor/GridGenerators/RectangularSquareGridGenerator.cs) は (0, 0) から生成する。最初のセルの位置 (0.5, 0, 0.5)、最後の座標 (7, 7)、Movement Cost 1、Is Takenオフを確認。生成したCellManagerの直下のセルだけを選び、Ctrl+Cでコピーする。
 3. 元の戦闘シーンから作った**別の作業用複製**を開き、古いUnitManager配下の機体とCellManager配下の旧セルを置き換える。削除前に別名でバックアップし、両Manager本体は維持する。HierarchyでCellManagerを選択し、Paste As Childで貼り付ける。配置をやり直し、古いセルを参照していた項目のMissingと座標重複を確認する。生成用シーンのカメラや管理オブジェクトは持ち込まない。
 
-## 3. 障害物をまとめて設定する
+## 3. Sceneビューでセルを選び、障害物を設定する
 
-1. Edit Modeで **Tools → XenoSteel → Battle Grid** を開き、Hierarchyの複製先のCellManagerを **Cell Manager** 欄にドラッグする。Sceneビューで真上から見る。緑は通行可、赤は障害物、黄はユニット参照あり。ウィンドウを閉じると色と升目が消える。
-2. HierarchyでSquareのあるセル本体をCtrlまたはShiftで複数選択する。Sceneビューでは地形を一時的に選択不可にし、必要ならPrefabのルートを選ぶ。編集可能数を確認して **障害物に設定** または **通行可能に戻す** を押す。Ctrl+Zで一括Undo、Ctrl+YでRedo。結果を確認してからシーンを保存する。
-3. ツールは選択中の有効なSquareのIs Takenだけを変更する。対象外のManager、ユニットのCurrent CellまたはセルのCurrent Unitsに参照がある場所は除外する。Play中・Prefab Mode・非アクティブシーンでは操作できない。黄は配置情報の整合性を保証しない。
-4. 1セルならInspectorのSquare → Is Takenでも変更可能。FloorCity_Cellの既定はオン、RoadCity_Cellはオフ。外観は判定と独立する。Grid HelperのTile paintingは半径指定とUndoに対応するがセル自体を交換する。参照を保ちたい場所ではBattle Gridを使う。
+1. Edit Modeで **Tools → XenoSteel → Battle Grid** を開き、複製先のCellManagerを **Cell Manager** 欄にドラッグする。緑は通行可、赤は障害物、黄はユニット参照あり。ウィンドウを閉じると升目が消える。
+2. **Sceneビューで編集** をオンにする。各Squareのワールド位置とCell Dimensionsから水平な上面を求める。セル本体のMesh Rendererがオフでも、地形やColliderの有無にかかわらず判定できる。白枠と座標がマウス位置、水色の内枠が選択中のセル。建物の裏を編集するときは真上から見る。
+3. **セル選択** で左クリックするとセル本体がHierarchyとInspectorにも反映される。Shift＋左クリックで追加・解除する。編集可能数を確認し、**障害物に設定** または **通行可能に戻す** でまとめて変更する。Hierarchyからの複数選択も使える。
+4. **障害物ブラシ** で左クリックすると赤、**通行可能ブラシ** で緑に変わる。左ボタンを押したままドラッグすると、線分が通ったセルを連続編集する。Ctrl+Zで1ドラッグ分を戻し、Ctrl+Yでやり直す。結果を確認してシーンを保存する。
+5. Alt＋ドラッグや中・右ボタンは視点操作に使う。地形や機体を通常選択するときは **Sceneビューで編集** をオフにする。Cell Managerを変更すると編集はオフに戻る。
+6. 指定Manager配下の有効なSquareのIs Takenだけが編集対象。ユニットのCurrent Cell、セルのCurrent Unitsのどちらか一方でも参照があれば、ブラシと一括変更の両方で保護する。黄のセルは両側の配置情報を確認する。Play中・Prefab Mode・非アクティブシーンでは操作できない。
+7. 1セルならInspectorのSquare → Is Takenでも変更可能。FloorCity_Cellの既定はオン、RoadCity_Cellはオフ。Grid HelperのTile paintingはセル自体を交換するため、既存の参照を保ちたい場所ではBattle Gridを使う。
 
 | Squareの状態 | 戦闘での扱い |
 |---|---|
